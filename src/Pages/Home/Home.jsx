@@ -124,7 +124,8 @@ function Hero({ data }) {
     }, []);
 
     const pick = (id) => data?.featured.find((p) => p.ProductId === id) || data?.examDesk.find((p) => p.ProductId === id);
-    const covers = data ? ["p03", "p01", "p12"].map(pick).filter(Boolean) : [];
+    const pool = [...(data?.featured || []), ...(data?.examDesk || []), ...(data?.newArrivals || [])];
+    const covers = [...new Map(pool.map((p) => [p.ProductId, p])).values()].slice(0, 3);
     const chips = [
         ["Class 10", "/shop?q=Class%2010"],
         ["Competitive exams", "/shop?category=competitive-exams"],

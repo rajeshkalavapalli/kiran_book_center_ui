@@ -1,5 +1,11 @@
 # kiran book center ui
 
+# V0.1.5
+- Home page hero covers now come from the real catalogue (featured, exam picks, new arrivals) instead of fixed sample product ids
+- Product page: cover shown at a fixed size on a lighter stand
+- Product photos fill the cover area with rounded corners
+- School orders form: "Add a line" button renamed to "Add a Book"
+
 # V0.1.4
 - Sign out now takes the customer to the home page instead of the sign-in page
 - Opening an account page without signing in still asks the customer to sign in first

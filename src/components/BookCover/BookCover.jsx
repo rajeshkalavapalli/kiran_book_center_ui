@@ -24,7 +24,7 @@ export default function BookCover({ product, compact = false, mini = false, sx }
     return (
         <Box sx={{ position: "relative", width: "100%", aspectRatio: "3 / 4", ...sx }}>
             {image ? (
-                <Box component="img" src={image} alt={product.Title} loading="lazy" sx={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "contain" }} />
+                <Box component="img" src={image} alt={product.Title} loading="lazy" sx={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover", borderRadius: mini ? "6px" : "9px" }} />
             ) : (
                 <Box
                     role="img"

@@ -154,11 +154,11 @@ export default function ProductDetail() {
                 <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", md: "minmax(0, 0.9fr) minmax(0, 1.1fr)" }, gap: { xs: 4, md: 7 }, alignItems: "start" }}>
                     {/* Cover on a reading stand */}
                     <Box sx={{ position: { md: "sticky" }, top: { md: 140 } }}>
-                        <Box sx={{ position: "relative", bgcolor: brand.color.surface, borderRadius: `${brand.radius.lg}px`, px: { xs: "18%", md: "16%" }, pt: { xs: 4, md: 6 }, pb: { xs: 5, md: 7 }, overflow: "hidden" }}>
-                            <Box sx={{ position: "relative", width: { xs: "70%", md: "62%" }, mx: "auto" }}>
-                                <BookCover product={product} />
-                            </Box>
-                        </Box>
+                        <Box sx={{ position: "relative", bgcolor: brand.color.surface, borderRadius: `${brand.radius.lg}px`, py: 2, overflow: "hidden" }}>
+    <Box sx={{ position: "relative", width: 275, maxWidth: "80%", mx: "auto" }}>
+        <BookCover product={product} />
+    </Box>
+</Box>
                         <Typography variant="caption" sx={{ display: "block", textAlign: "center", color: brand.color.inkFaint, mt: 1 }}>
                             {product.Images?.length ? "Photo of the actual item" : "Photo coming soon"}
                         </Typography>

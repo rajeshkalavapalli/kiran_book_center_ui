@@ -231,7 +231,7 @@ export function SchoolOrders() {
                                         </Box>
                                     ))}
                                 </Box>
-                                <Button startIcon={<AddRoundedIcon />} onClick={() => setLines((ls) => [...ls, blankLine()])} sx={{ mt: 1, color: brand.color.steel }}>Add a line</Button>
+                                <Button startIcon={<AddRoundedIcon />} onClick={() => setLines((ls) => [...ls, blankLine()])} sx={{ mt: 1, color: brand.color.steel }}>Add a Book</Button>
                             </Box>
 
                             <Box>
