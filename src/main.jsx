@@ -8,6 +8,8 @@ import App from "./App.jsx";
 import theme from "./Theme/Theme.js";
 import { ShopProvider } from "./context/ShopContext.jsx";
 import { AuthProvider } from "./context/AuthContext.jsx";
+import { ContentVersionProvider } from "./context/ContentVersionContext.jsx";
+import { AccountActivityProvider } from "./context/AccountActivityContext.jsx";
 import { loadShopData } from "./services/shopData";
 import ShopUnavailable from "./components/Common/ShopUnavailable.jsx";
 
@@ -20,7 +22,11 @@ const renderShop = () =>
                 <CssBaseline />
                 <AuthProvider>
                     <ShopProvider>
-                        <App />
+                        <ContentVersionProvider>
+                            <AccountActivityProvider>
+                                <App />
+                            </AccountActivityProvider>
+                        </ContentVersionProvider>
                     </ShopProvider>
                 </AuthProvider>
             </ThemeProvider>

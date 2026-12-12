@@ -11,10 +11,12 @@ import { NavLink, Navigate, useParams } from "react-router-dom";
 import { Shell } from "../../components/Common/Common";
 import { settings, zones } from "../../services/shopData";
 import { rupees, whatsappLink } from "../../configurations/format";
+import { useContentVersions } from "../../context/ContentVersionContext";
 
 /* ---------------- Contact ---------------- */
 export function Contact() {
     const { brand } = useTheme();
+    useContentVersions(); // re-render with the owner's latest shop details
     const items = [
         { icon: <PlaceOutlinedIcon />, label: "Visit", value: `${settings["shop.addressLine1"]}, ${settings["shop.addressLine2"]}, ${settings["shop.city"]}, ${settings["shop.state"]} ${settings["shop.pincode"]}` },
         { icon: <ScheduleRoundedIcon />, label: "Open", value: settings["shop.hours"] },

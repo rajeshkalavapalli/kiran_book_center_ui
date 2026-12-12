@@ -24,6 +24,9 @@ import { useAuth } from "../../context/AuthContext";
 import { childCategories, topCategories } from "../../services/catalogue";
 import { settings } from "../../services/shopData";
 import { whatsappLink } from "../../configurations/format";
+import { useContentVersions } from "../../context/ContentVersionContext";
+import PageErrorBoundary from "./PageErrorBoundary";
+import QuoteStrip from "./QuoteStrip";
 
 function SearchBox({ onDone }) {
     const { brand } = useTheme();
@@ -378,6 +381,7 @@ function ShopToast() {
 
 export default function SiteLayout() {
     const { pathname } = useLocation();
+    useContentVersions(); // re-render header, menus and footer when the owner changes categories or shop details
     useEffect(() => {
         // "instant": the page uses smooth scrolling, which would animate (and can stop short) on a new page.
         window.scrollTo({ top: 0, left: 0, behavior: "instant" });
@@ -387,8 +391,11 @@ export default function SiteLayout() {
         <Box sx={{ minHeight: "100vh", display: "flex", flexDirection: "column" }}>
             <AnnouncementBar />
             <Header />
+            <QuoteStrip />
             <Box component="main" sx={{ flex: 1 }}>
-                <Outlet />
+                <PageErrorBoundary resetKey={pathname}>
+                    <Outlet />
+                </PageErrorBoundary>
             </Box>
             <Footer />
             <WhatsAppButton />

@@ -27,7 +27,7 @@ export const ORDER_STATUS_LABEL = {
     SHIPPED: "Shipped",
     DELIVERED: "Delivered",
     READY_FOR_PICKUP: "Ready for pickup",
-    PICKED_UP: "Picked up",
+    PICKED_UP: "Collected from the shop",
     CANCELLED: "Cancelled",
 };
 // The customer may cancel until the parcel is packed / ready.
@@ -45,7 +45,7 @@ export const REQUEST_STATUS_LABEL = {
     DISPATCHED: "Dispatched",
     DELIVERED: "Delivered",
     READY_FOR_PICKUP: "Ready for pickup",
-    PICKED_UP: "Picked up",
+    PICKED_UP: "Collected from the shop",
     REJECTED: "Not available",
     CANCELLED: "Cancelled",
 };

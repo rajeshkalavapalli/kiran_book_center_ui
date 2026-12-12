@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { Box, Button, IconButton, InputBase, Skeleton, Typography } from "@mui/material";
 import { alpha, useTheme } from "@mui/material/styles";
 import ArrowForwardRoundedIcon from "@mui/icons-material/ArrowForwardRounded";
@@ -29,6 +29,7 @@ import ProductCard from "../../components/ProductCard/ProductCard";
 import PriceTag, { NetBadge, OffBadge } from "../../components/PriceTag/PriceTag";
 import { Shell } from "../../components/Common/Common";
 import { getHome, getProducts, getSettings, topCategories } from "../../services/catalogue";
+import { useContentRefresh, useContentVersions } from "../../context/ContentVersionContext";
 
 // Home page as one scroll story: editorial hero with search → trust ribbon → shop by need →
 // exam rail → back-to-school kits → new arrivals → schools and colleges → pricing → visit the store.
@@ -99,6 +100,19 @@ function SeeAll({ to, children = "See all" }) {
 }
 
 /* ---------------- 1. Hero ---------------- */
+// Where each cover sits on the shelf, for 1, 2 or 3 covers (drift = how much it moves while scrolling).
+const HERO_LAYOUT = {
+    1: [{ width: "44%", left: "28%", bottom: "13%", rotate: 1, z: 2, drift: -0.09 }],
+    2: [
+        { width: "40%", left: "12%", bottom: "12%", rotate: -6, z: 1, drift: -0.05 },
+        { width: "42%", right: "12%", bottom: "13%", rotate: 5, z: 2, drift: -0.09 },
+    ],
+    3: [
+        { width: "38%", left: "8%", bottom: "12%", rotate: -8, z: 1, drift: -0.04 },
+        { width: "44%", left: "29%", bottom: "13%", rotate: 1, z: 2, drift: -0.09 },
+        { width: "36%", right: "7%", bottom: "12%", rotate: 8, z: 1, drift: -0.05 },
+    ],
+};
 function Hero({ data }) {
     const { brand } = useTheme();
     const c = brand.color;
@@ -123,9 +137,16 @@ function Hero({ data }) {
         };
     }, []);
 
-    const pick = (id) => data?.featured.find((p) => p.ProductId === id) || data?.examDesk.find((p) => p.ProductId === id);
-    const pool = [...(data?.featured || []), ...(data?.examDesk || []), ...(data?.newArrivals || [])];
-    const covers = [...new Map(pool.map((p) => [p.ProductId, p])).values()].slice(0, 3);
+    // Hero covers: slot 1 = left, 2 = centre, 3 = right. The owner's picks (admin → Home page) come first,
+    // each with the photo the owner chose; empty slots are filled from featured, exam picks and new arrivals.
+    const covers = useMemo(() => {
+        if (!data) return [];
+        const picked = (data.hero || []).map((p) => ({ ...p, Images: p.HeroImage ? [p.HeroImage] : p.Images }));
+        const taken = new Set(picked.map((p) => p.ProductId));
+        const pool = [...(data.featured || []), ...(data.examDesk || []), ...(data.newArrivals || [])].filter((p) => !taken.has(p.ProductId) && taken.add(p.ProductId));
+        const slots = [1, 2, 3].map((n) => picked.find((p) => p.SlotNumber === n) || pool.shift() || null);
+        return slots.filter(Boolean);
+    }, [data]);
     const chips = [
         ["Class 10", "/shop?q=Class%2010"],
         ["Competitive exams", "/shop?category=competitive-exams"],
@@ -224,20 +245,39 @@ function Hero({ data }) {
                 {/* shelf stage */}
                 <Box ref={stageRef} sx={{ "--p": 0, position: "relative", height: { xs: 300, sm: 380, md: 460 }, display: { xs: "none", sm: "block" } }}>
                     <Box aria-hidden sx={{ position: "absolute", left: "8%", right: "8%", bottom: "9%", height: 14, borderRadius: 8, bgcolor: c.surfaceDeep, boxShadow: `0 18px 30px -12px ${alpha(c.ink, 0.25)}` }} />
-                    {covers.length === 3 ? (
-                        <>
-                            <Box sx={{ position: "absolute", width: "38%", left: "8%", bottom: "12%", transform: "rotate(-8deg) translateY(calc(var(--p) * -0.04px))", filter: `drop-shadow(0 18px 24px ${alpha(c.ink, 0.22)})` }}>
-                                <BookCover product={covers[0]} compact />
-                            </Box>
-                            <Box sx={{ position: "absolute", width: "44%", left: "29%", bottom: "13%", zIndex: 2, transform: "rotate(1deg) translateY(calc(var(--p) * -0.09px))", filter: `drop-shadow(0 28px 36px ${alpha(c.ink, 0.3)})` }}>
-                                <BookCover product={covers[1]} compact />
-                            </Box>
-                            <Box sx={{ position: "absolute", width: "36%", right: "7%", bottom: "12%", transform: "rotate(8deg) translateY(calc(var(--p) * -0.05px))", filter: `drop-shadow(0 18px 24px ${alpha(c.ink, 0.22)})` }}>
-                                <BookCover product={covers[2]} compact />
-                            </Box>
-                        </>
-                    ) : (
+                    {!data ? (
                         <Skeleton variant="rounded" sx={{ position: "absolute", left: "25%", width: "50%", top: "8%", height: "75%", borderRadius: "12px" }} />
+                    ) : covers.length ? (
+                        covers.map((p, i) => {
+                            const spot = HERO_LAYOUT[covers.length][i];
+                            return (
+                                <Box
+                                    key={p.ProductId}
+                                    component={RouterLink}
+                                    to={`/book/${p.Slug}`}
+                                    aria-label={p.Title}
+                                    sx={{
+                                        position: "absolute",
+                                        width: spot.width,
+                                        left: spot.left,
+                                        right: spot.right,
+                                        bottom: spot.bottom,
+                                        zIndex: spot.z,
+                                        transform: `rotate(${spot.rotate}deg) translateY(calc(var(--p) * ${spot.drift}px))`,
+                                        filter: `drop-shadow(0 ${spot.z > 1 ? "28px 36px" : "18px 24px"} ${alpha(c.ink, spot.z > 1 ? 0.3 : 0.22)})`,
+                                        transition: `filter ${brand.motion.base}`,
+                                        "&:hover": { filter: `drop-shadow(0 32px 40px ${alpha(c.ink, 0.34)})` },
+                                    }}
+                                >
+                                    <BookCover product={p} compact />
+                                </Box>
+                            );
+                        })
+                    ) : (
+                        // No products on the website yet: one plain cover with the shop's name.
+                        <Box sx={{ position: "absolute", width: "40%", left: "30%", bottom: "13%", transform: "rotate(1deg)", filter: `drop-shadow(0 28px 36px ${alpha(c.ink, 0.3)})` }}>
+                            <BookCover product={{ Title: "Kiran Book Center", ProductType: "BOOK" }} compact />
+                        </Box>
                     )}
                     <Box sx={{ position: "absolute", zIndex: 3, top: { sm: "4%", md: "8%" }, right: 0, display: "flex", alignItems: "center", gap: 1.25, px: 1.75, py: 1.25, bgcolor: alpha(c.white, 0.94), backdropFilter: "blur(8px)", border: `1px solid ${c.line}`, borderRadius: `${brand.radius.md}px`, boxShadow: brand.shadow.lift }}>
                         <Box sx={{ width: 32, height: 32, borderRadius: "10px", display: "grid", placeItems: "center", bgcolor: c.accentMist, color: c.accent }}>
@@ -394,8 +434,8 @@ function Rail({ kicker, title, to, products }) {
             <Reveal>
                 <Box sx={{ display: "flex", alignItems: "flex-end", justifyContent: "space-between", gap: 2, mb: { xs: 2.5, md: 3.5 } }}>
                     <Box sx={{ minWidth: 0 }}>
-                        <Kicker>{kicker}</Kicker>
-                        <Typography variant="h2" sx={{ mt: 1 }}>{title}</Typography>
+                        {kicker && <Kicker>{kicker}</Kicker>}
+                        <Typography variant="h2" sx={{ mt: kicker ? 1 : 0 }}>{title}</Typography>
                     </Box>
                     <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
                         <IconButton aria-label="Scroll left" onClick={() => scrollBy(-1)} sx={{ ...arrow, display: { xs: "none", md: "inline-flex" } }}>
@@ -439,23 +479,46 @@ function Rail({ kicker, title, to, products }) {
     );
 }
 
+// The owner's shelves (admin → Home page → Shelves), in their order, with the school kits spotlight after the first.
+// The API leaves out shelves with nothing to show. While loading, two placeholder rows keep the page from jumping.
+function Shelves({ shelves }) {
+    if (!shelves) {
+        return (
+            <>
+                <Rail kicker=" " title=" " to="/shop" products={null} />
+                <BackToSchool />
+            </>
+        );
+    }
+    if (!shelves.length) return <BackToSchool />;
+    return shelves.map((s, i) => (
+        <Fragment key={s.ShelfId}>
+            <Rail kicker={s.Kicker} title={s.Title} to={s.SeeAll} products={s.Products} />
+            {i === 0 && <BackToSchool />}
+        </Fragment>
+    ));
+}
+
 /* ---------------- 5. Back to school ---------------- */
 function BackToSchool() {
     const { brand } = useTheme();
     const c = brand.color;
     const [kits, setKits] = useState(null);
     const [active, setActive] = useState(0);
+    const [reload, setReload] = useState(0);
     useEffect(() => {
         let live = true;
         getProducts({ category: "school-kits" }).then((r) => {
             if (!live) return;
             const list = Array.isArray(r) ? r : r?.items || r?.products || [];
             setKits(list);
+            setActive((i) => Math.min(i, Math.max(0, list.length - 1)));
         });
         return () => {
             live = false;
         };
-    }, []);
+    }, [reload]);
+    useContentRefresh(["catalogue"], () => setReload((n) => n + 1)); // kits edited in the admin
     if (kits && !kits.length) return null;
     const kit = kits?.[active];
     const contents = kit?.Description ? kit.Description.replace(/\.$/, "").split(/,\s*|\s+and\s+/).filter((part) => part && !/^(packed|ready)\b/i.test(part)).slice(0, 5) : [];
@@ -594,6 +657,7 @@ function VisitUs() {
     const { brand } = useTheme();
     const c = brand.color;
     const [s, setS] = useState(null);
+    useContentVersions(); // show new address, hours or phone as soon as the owner changes them
     useEffect(() => {
         let live = true;
         getSettings().then((d) => live && setS(d));
@@ -663,14 +727,17 @@ export default function Home() {
         };
     }, []);
 
+    // The owner changed the hero, products or shop details: reload quietly (the page stays where it is).
+    useContentRefresh(["home", "catalogue", "settings"], () => {
+        getHome().then(setData).catch(() => null);
+    });
+
     return (
         <>
             <Hero data={data} />
             <TrustRibbon />
             <ShopByNeed data={data} />
-            <Rail kicker="Exam season" title="Top picks for competitive exams" to="/shop?category=competitive-exams" products={data?.examDesk.slice(0, 10)} />
-            <BackToSchool />
-            <Rail kicker="Just arrived" title="New in store" to="/shop?sort=newest" products={data?.newArrivals} />
+            <Shelves shelves={data?.shelves} />
             <Institutions />
             <PricingNote />
             <VisitUs />

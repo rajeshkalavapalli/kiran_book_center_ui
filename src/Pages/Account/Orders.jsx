@@ -10,9 +10,13 @@ import { NetBadge } from "../../components/PriceTag/PriceTag";
 import { HistoryNotes, StatusStamp, StatusTrack } from "../../components/Status/Status";
 import { FormError, Panel, PaymentDetails } from "../../components/Forms/Forms";
 import { useAuth } from "../../context/AuthContext";
+import { useAccountRefresh } from "../../context/AccountActivityContext";
 import { cancelOrder, getOrder, listOrders } from "../../services/orders";
 import { rupees } from "../../configurations/format";
-import { CUSTOMER_CAN_CANCEL, ORDER_STATUS_LABEL, ORDER_STEPS, PAYMENT_LABEL, PAYMENT_STATUS_LABEL, formatDate } from "../../configurations/shopRules";
+import { CUSTOMER_CAN_CANCEL, ORDER_STATUS_LABEL, ORDER_STEPS, PAYMENT_LABEL, PAYMENT_STATUS_LABEL, REQUEST_STATUS_LABEL, formatDate } from "../../configurations/shopRules";
+
+// How a paid quote was paid (the shop records it), for the My orders list.
+const PAID_VIA = { UPI: "UPI", BANK: "Bank transfer", CASH: "Cash", COD: "Cash", RAZORPAY: "Online" };
 
 export function OrdersList() {
     const { brand } = useTheme();
@@ -26,6 +30,7 @@ export function OrdersList() {
             live = false;
         };
     }, [customer.CustomerId]);
+    useAccountRefresh(() => listOrders(customer.CustomerId).then(setOrders).catch(() => null)); // live: shop updates and newly paid quotes
 
     if (!orders) return <Skeleton variant="rounded" height={220} />;
 
@@ -43,11 +48,13 @@ export function OrdersList() {
 
     return (
         <Box component="ul" sx={{ listStyle: "none", m: 0, p: 0, display: "grid", gap: 1.5 }}>
-            {orders.map((o) => (
+            {orders.map((o) => {
+                const quote = o.Kind === "REQUEST";
+                return (
                 <Box component="li" key={o.OrderNo}>
                     <Box
                         component={RouterLink}
-                        to={`/account/orders/${o.OrderNo}`}
+                        to={quote ? `/account/requests/${o.OrderNo}` : `/account/orders/${o.OrderNo}`}
                         sx={{
                             display: "grid",
                             gridTemplateColumns: { xs: "1fr auto", sm: "auto 1fr auto auto" },
@@ -63,8 +70,8 @@ export function OrdersList() {
                             "&:hover": { borderColor: brand.color.ink },
                         }}
                     >
-                        <Box sx={{ display: { xs: "none", sm: "flex" }, ml: 0.5 }}>
-                            {o.Items.slice(0, 3).map((it, i) => (
+                        <Box sx={{ display: { xs: "none", sm: "flex" }, ml: 0.5, minWidth: 40 }}>
+                            {(o.Items || []).slice(0, 3).map((it, i) => (
                                 <Box key={it.ProductId} sx={{ width: 40, ml: i ? -1.5 : 0, }}>
                                     <BookCover product={it} mini />
                                 </Box>
@@ -73,20 +80,23 @@ export function OrdersList() {
                         <Box sx={{ minWidth: 0 }}>
                             <Box sx={{ display: "flex", alignItems: "center", gap: 1.25, flexWrap: "wrap" }}>
                                 <Typography sx={{ fontFamily: brand.font.mono, fontSize: 13.5 }}>{o.OrderNo}</Typography>
-                                <StatusStamp status={o.Status} label={ORDER_STATUS_LABEL[o.Status]} />
+                                {quote && <Box component="span" sx={{ px: 1, py: 0.2, borderRadius: 999, fontSize: 11, fontWeight: 800, letterSpacing: "0.03em", color: brand.color.amberDark, bgcolor: brand.color.amberMist }}>FROM YOUR QUOTE</Box>}
+                                <StatusStamp status={o.Status} label={(quote ? REQUEST_STATUS_LABEL : ORDER_STATUS_LABEL)[o.Status]} />
                             </Box>
                             <Typography variant="body2" sx={{ color: brand.color.inkMuted, mt: 0.5 }}>
-                                {formatDate(o.PlacedOn)} · {o.ItemCount ?? 0} {o.ItemCount === 1 ? "item" : "items"} · {o.FulfilmentType === "PICKUP" ? "Pickup" : "Delivery"}
+                                {quote && `${o.RequestType === "BULK" && o.InstitutionName ? o.InstitutionName : o.FirstTitle || "Book request"} · `}
+                                {formatDate(o.PlacedOn)} · {o.ItemCount ?? 0} {quote ? (o.ItemCount === 1 ? "book" : "books") : o.ItemCount === 1 ? "item" : "items"} · {o.FulfilmentType === "PICKUP" ? "Pickup" : "Delivery"}
                             </Typography>
                         </Box>
                         <Box sx={{ textAlign: "right", gridColumn: { xs: "1", sm: "auto" } }}>
                             <Typography sx={{ fontWeight: 700 }}>{rupees(o.GrandTotal)}</Typography>
-                            <Typography sx={{ fontSize: 12, color: o.PaymentStatus === "PAID" ? brand.color.success : brand.color.warn, fontWeight: 600 }}>{PAYMENT_STATUS_LABEL[o.PaymentStatus]}</Typography>
+                            <Typography sx={{ fontSize: 12, color: o.PaymentStatus === "PAID" ? brand.color.success : brand.color.warn, fontWeight: 600 }}>{PAYMENT_STATUS_LABEL[o.PaymentStatus]}{quote && o.PaidVia && PAID_VIA[o.PaidVia] ? ` · ${PAID_VIA[o.PaidVia]}` : ""}</Typography>
                         </Box>
                         <ChevronRightRoundedIcon sx={{ color: brand.color.inkFaint, gridRow: { xs: "1 / span 2", sm: "auto" }, gridColumn: { xs: 2, sm: "auto" } }} />
                     </Box>
                 </Box>
-            ))}
+                );
+            })}
         </Box>
     );
 }
@@ -99,7 +109,7 @@ export function OrderSummaryLines({ order }) {
             <Box component="ul" sx={{ listStyle: "none", m: 0, p: 0 }}>
                 {order.Items.map((it) => (
                     <Box component="li" key={it.ProductId} sx={{ display: "grid", gridTemplateColumns: "44px 1fr auto", gap: 1.75, alignItems: "center", py: 1.25, borderBottom: `1px solid ${brand.color.line}` }}>
-                        <Box component={RouterLink} to={`/book/${it.Slug}`}>
+                        <Box {...(it.Slug ? { component: RouterLink, to: `/book/${it.Slug}` } : {})}>
                             <BookCover product={it} mini />
                         </Box>
                         <Box sx={{ minWidth: 0 }}>
@@ -155,6 +165,7 @@ export function OrderDetail() {
             live = false;
         };
     }, [customer.CustomerId, orderNo]);
+    useAccountRefresh(() => getOrder(customer.CustomerId, orderNo).then(setOrder).catch(() => null)); // live: confirmed, packed, shipped...
 
     if (order === undefined) return <Skeleton variant="rounded" height={320} />;
     if (!order) return <FormError message={error} />;

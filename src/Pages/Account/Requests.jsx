@@ -6,9 +6,11 @@ import AttachFileRoundedIcon from "@mui/icons-material/AttachFileRounded";
 import { Link as RouterLink, useParams } from "react-router-dom";
 
 import { HistoryNotes, StatusStamp, StatusTrack } from "../../components/Status/Status";
-import { FormError, Panel, PaymentDetails } from "../../components/Forms/Forms";
+import { FormError, Panel } from "../../components/Forms/Forms";
 import { useAuth } from "../../context/AuthContext";
-import { acceptQuote, cancelRequest, getRequest, listRequests } from "../../services/requests";
+import { useAccountRefresh } from "../../context/AccountActivityContext";
+import { acceptQuote, cancelRequest, choosePayMethod, getRequest, listRequests, markPaymentSent } from "../../services/requests";
+import QuotePayment from "./QuotePayment";
 import { rupees } from "../../configurations/format";
 import { REQUEST_CAN_CANCEL, REQUEST_STATUS_LABEL, REQUEST_STEPS, formatDate } from "../../configurations/shopRules";
 
@@ -24,6 +26,7 @@ export function RequestsList() {
             live = false;
         };
     }, [customer.CustomerId]);
+    useAccountRefresh(() => listRequests(customer.CustomerId).then(setRequests).catch(() => null)); // live: quotes, payments, dispatch
 
     return (
         <Box sx={{ display: "grid", gap: 2 }}>
@@ -64,11 +67,18 @@ export function RequestsList() {
                                         <StatusStamp status={r.Status} label={REQUEST_STATUS_LABEL[r.Status]} />
                                     </Box>
                                     <Typography sx={{ fontWeight: 600, mt: 0.5, fontSize: 14.5, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
-                                        {r.RequestType === "BULK" ? `${r.InstitutionName} · ${r.Items.length} titles` : r.Items[0]?.Title || "Book list (attached)"}
+                                        {r.RequestType === "BULK" ? `${r.InstitutionName} · ${r.ItemCount} ${r.ItemCount === 1 ? "title" : "titles"}` : r.FirstTitle || "Book list (attached)"}
                                     </Typography>
                                     <Typography variant="body2" sx={{ color: brand.color.inkMuted }}>{r.RequestType === "BULK" ? "Bulk enquiry" : "Book request"} · {formatDate(r.CreatedOn)}</Typography>
                                 </Box>
-                                <Typography sx={{ fontWeight: 700 }}>{r.QuoteTotal != null ? rupees(r.QuoteTotal) : ""}</Typography>
+                                <Box sx={{ textAlign: "right" }}>
+                                    <Typography sx={{ fontWeight: 700 }}>{r.QuoteTotal != null ? rupees(r.QuoteTotal) : ""}</Typography>
+                                    {r.PaymentStatus === "PAID" ? (
+                                        <Typography sx={{ fontSize: 12, fontWeight: 600, color: brand.color.success }}>Paid</Typography>
+                                    ) : r.Status === "QUOTED" && r.AcceptedOn ? (
+                                        <Typography sx={{ fontSize: 12, fontWeight: 600, color: brand.color.amber }}>{r.PayClaimedOn ? "Payment sent" : r.PayMethod === "SHOP" ? "Pay at the shop" : r.PayMethod ? "Waiting for payment" : "Choose how to pay"}</Typography>
+                                    ) : null}
+                                </Box>
                                 <ChevronRightRoundedIcon sx={{ color: brand.color.inkFaint }} />
                             </Box>
                         </Box>
@@ -96,6 +106,8 @@ export function RequestDetail() {
             live = false;
         };
     }, [customer.CustomerId, requestNo]);
+    // Live: a new or revised quote, a confirmed payment, dispatch... What the customer is typing (e.g. the UTR) stays.
+    useAccountRefresh(() => getRequest(customer.CustomerId, requestNo).then(setReq).catch(() => null));
 
     if (req === undefined) return <Skeleton variant="rounded" height={320} />;
     if (!req) return <FormError message={error} />;
@@ -136,7 +148,7 @@ export function RequestDetail() {
                     <Box>
                         <Typography variant="h4">Your quote is ready: {rupees(req.QuoteTotal)}</Typography>
                         <Typography variant="body2" sx={{ color: brand.color.inkSoft, mt: 0.5 }}>
-                            {expired ? "This quote has expired. Ask the shop for a fresh one." : `Valid until ${formatDate(req.QuoteValidUntil)}. Accept it to see the payment details.`}
+                            {expired ? "This quote has expired. Ask the shop for a fresh one." : `Valid until ${formatDate(req.QuoteValidUntil)}. Accept it to choose how to pay.`}
                         </Typography>
                     </Box>
                     <Box sx={{ display: "flex", gap: 1 }}>
@@ -146,10 +158,13 @@ export function RequestDetail() {
                 </Box>
             )}
 
-            {req.Status === "QUOTED" && req.AcceptedOn && (
-                <Panel title="Pay to confirm" sx={{ borderColor: brand.color.amber }}>
-                    <PaymentDetails amount={rupees(req.QuoteTotal)} reference={req.RequestNo} />
-                </Panel>
+            {req.Status === "QUOTED" && req.AcceptedOn && req.PaymentStatus !== "PAID" && (
+                <QuotePayment
+                    req={req}
+                    busy={busy}
+                    onChoose={(method) => act((c, no) => choosePayMethod(no, method))}
+                    onSent={(reference) => act((c, no) => markPaymentSent(no, reference))}
+                />
             )}
 
             {req.Status === "REJECTED" && req.RejectReason && <Alert severity="info">{req.RejectReason}</Alert>}
@@ -162,7 +177,7 @@ export function RequestDetail() {
                                 <tr>
                                     <Box component="th" sx={th}>Title</Box>
                                     <Box component="th" sx={{ ...th, textAlign: "right" }}>Qty</Box>
-                                    {quoted && <Box component="th" sx={{ ...th, textAlign: "right" }}>Price</Box>}
+                                    {quoted && <Box component="th" sx={{ ...th, textAlign: "right" }}>{req.QuotePricesExclGst ? "Price (before GST)" : "Price"}</Box>}
                                     {quoted && <Box component="th" sx={{ ...th, textAlign: "right" }}>Amount</Box>}
                                 </tr>
                             </thead>
@@ -184,7 +199,8 @@ export function RequestDetail() {
                     </Box>
                     {quoted && (
                         <Box sx={{ mt: 1.5, ml: "auto", maxWidth: 280, fontSize: 14 }}>
-                            <Box sx={{ display: "flex", justifyContent: "space-between", py: 0.5 }}><span>Items</span><span>{rupees(req.QuoteItemsTotal)}</span></Box>
+                            <Box sx={{ display: "flex", justifyContent: "space-between", py: 0.5 }}><span>{req.QuotePricesExclGst ? "Items (before GST)" : "Items"}</span><span>{rupees(req.QuoteItemsTotal)}</span></Box>
+                            {req.QuotePricesExclGst && <Box sx={{ display: "flex", justifyContent: "space-between", py: 0.5 }}><span>GST</span><span>{rupees(req.QuoteGstTotal || 0)}</span></Box>}
                             <Box sx={{ display: "flex", justifyContent: "space-between", py: 0.5 }}><span>Delivery</span><span>{req.QuoteShipping ? rupees(req.QuoteShipping) : "Free"}</span></Box>
                             <Box sx={{ display: "flex", justifyContent: "space-between", py: 0.75, mt: 0.5, borderTop: `1px solid ${brand.color.line}`, fontWeight: 700, fontSize: 16 }}><span>Total (incl. GST)</span><span>{rupees(req.QuoteTotal)}</span></Box>
                         </Box>

@@ -17,6 +17,7 @@ import { useShop } from "../../context/ShopContext";
 import { categoryById, getProductBySlug } from "../../services/catalogue";
 import { settings, zones } from "../../services/shopData";
 import { PRODUCT_TYPE_LABEL, rupees, stockState, whatsappLink } from "../../configurations/format";
+import { useContentRefresh } from "../../context/ContentVersionContext";
 
 function StockLine({ product }) {
     const { brand } = useTheme();
@@ -95,16 +96,23 @@ export default function ProductDetail() {
     const { addToCart, isWished, toggleWish, maxQty } = useShop();
     const [data, setData] = useState(undefined);
     const [qty, setQty] = useState(1);
+    const [photo, setPhoto] = useState(0); // which of the product's photos is shown large
 
     useEffect(() => {
         let live = true;
         setData(undefined);
         setQty(1);
+        setPhoto(0);
         getProductBySlug(slug).then((d) => live && setData(d));
         return () => {
             live = false;
         };
     }, [slug]);
+
+    // The owner changed products or shop details: reload quietly (quantity and chosen photo stay).
+    useContentRefresh(["catalogue", "settings"], () => {
+        getProductBySlug(slug).then((d) => setData(d)).catch(() => null);
+    });
 
     if (data === undefined) {
         return (
@@ -155,10 +163,28 @@ export default function ProductDetail() {
                     {/* Cover on a reading stand */}
                     <Box sx={{ position: { md: "sticky" }, top: { md: 140 } }}>
                         <Box sx={{ position: "relative", bgcolor: brand.color.surface, borderRadius: `${brand.radius.lg}px`, py: 2, overflow: "hidden" }}>
-    <Box sx={{ position: "relative", width: 275, maxWidth: "80%", mx: "auto" }}>
-        <BookCover product={product} />
-    </Box>
-</Box>
+                            <Box sx={{ position: "relative", width: 275, maxWidth: "80%", mx: "auto" }}>
+                                <BookCover product={{ ...product, Images: product.Images?.length ? [product.Images[Math.min(photo, product.Images.length - 1)]] : [] }} />
+                            </Box>
+                        </Box>
+                        {/* More than one photo: thumbnails to switch the large photo */}
+                        {product.Images?.length > 1 && (
+                            <Box sx={{ display: "flex", justifyContent: "center", flexWrap: "wrap", gap: 1, mt: 1.5 }}>
+                                {product.Images.map((key, i) => (
+                                    <Box
+                                        key={key}
+                                        component="button"
+                                        type="button"
+                                        onClick={() => setPhoto(i)}
+                                        aria-label={`Show photo ${i + 1} of ${product.Images.length}`}
+                                        aria-pressed={i === photo}
+                                        sx={{ width: 54, p: 0, border: `2px solid ${i === photo ? brand.color.accent : brand.color.line}`, borderRadius: "8px", overflow: "hidden", bgcolor: brand.color.surface, cursor: "pointer", "&:hover": { borderColor: i === photo ? brand.color.accent : brand.color.lineStrong }, "&:focus-visible": { outline: `2px solid ${brand.color.accent}`, outlineOffset: 2 } }}
+                                    >
+                                        <BookCover product={{ ...product, Images: [key] }} mini />
+                                    </Box>
+                                ))}
+                            </Box>
+                        )}
                         <Typography variant="caption" sx={{ display: "block", textAlign: "center", color: brand.color.inkFaint, mt: 1 }}>
                             {product.Images?.length ? "Photo of the actual item" : "Photo coming soon"}
                         </Typography>

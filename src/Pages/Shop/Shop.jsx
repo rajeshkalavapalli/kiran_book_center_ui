@@ -9,6 +9,7 @@ import ProductCard from "../../components/ProductCard/ProductCard";
 import { ProductGrid, Shell } from "../../components/Common/Common";
 import { SORTS, categoryById, categoryBySlug, childCategories, getFacets, getProducts, topCategories } from "../../services/catalogue";
 import { PRODUCT_TYPE_LABEL, rupees } from "../../configurations/format";
+import { useContentRefresh, useContentVersions } from "../../context/ContentVersionContext";
 
 // All filters live in the URL (?category=&q=&type=&class=&board=&stock=1&net=1&min=&max=&sort=),
 // so a filtered page can be shared on WhatsApp or bookmarked.
@@ -152,7 +153,10 @@ export default function Shop() {
     const isDesktop = useMediaQuery(breakpoints.up("md"));
     const [params, setParams] = useSearchParams();
     const filters = useMemo(() => readFilters(params), [params]);
-    const facets = useMemo(() => getFacets(), []);
+    const versions = useContentVersions();
+    // A copy, so the filters pick up new class levels, boards or prices after the owner's changes.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    const facets = useMemo(() => ({ ...getFacets() }), [versions]);
     const [result, setResult] = useState(null);
     const [sheetOpen, setSheetOpen] = useState(false);
 
@@ -164,6 +168,11 @@ export default function Shop() {
             live = false;
         };
     }, [filters]);
+
+    // The owner changed products: reload the list quietly, keeping the filters and the scroll position.
+    useContentRefresh(["catalogue"], () => {
+        getProducts(filters).then(setResult).catch(() => null);
+    });
 
     // Patch the URL: null/empty removes a key, arrays become repeated keys.
     const update = (patch) => {

@@ -1,5 +1,6 @@
 // Product requests and school/college bulk enquiries. Calls the customer API: POST /requests, GET /requests,
-// GET /requests/:requestNo, POST /requests/:requestNo/accept, POST /requests/:requestNo/cancel.
+// GET /requests/:requestNo, POST /requests/:requestNo/accept, POST /requests/:requestNo/payment-method,
+// POST /requests/:requestNo/payment-sent, POST /requests/:requestNo/cancel.
 import { get, post } from "../configurations/api-config";
 
 const MAX_FILE_MB = 5;
@@ -42,3 +43,9 @@ export const getRequest = (customerId, requestNo) => get(`/requests/${encodeURIC
 export const acceptQuote = (customerId, requestNo) => post(`/requests/${encodeURIComponent(requestNo)}/accept`);
 
 export const cancelRequest = (customerId, requestNo) => post(`/requests/${encodeURIComponent(requestNo)}/cancel`);
+
+// How the customer will pay an accepted quote: UPI | BANK | SHOP (only the request's PayOptions are accepted).
+export const choosePayMethod = (requestNo, method) => post(`/requests/${encodeURIComponent(requestNo)}/payment-method`, { method });
+
+// The customer says they've paid by UPI or bank; reference = UTR (optional). The shop confirms it.
+export const markPaymentSent = (requestNo, reference) => post(`/requests/${encodeURIComponent(requestNo)}/payment-sent`, { reference: reference || null });
