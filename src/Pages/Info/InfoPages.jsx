@@ -85,9 +85,10 @@ const POLICIES = {
                 <ul>
                     {zones.map((z) => (
                         <li key={z.Code}>
-                            <strong>{z.Name}:</strong> {rupees(z.Charge)}, free on orders of {rupees(z.FreeAbove)} or more. Usually {z.EtaDays} working days.
+                            <strong>{z.Name}:</strong> {rupees(z.Charge)} per order. Usually {z.EtaDays} working days.
                         </li>
                     ))}
+                    <li><strong>Free shipping items:</strong> an order with only these is delivered free. If it also has an item marked "Delivery charged", the charge above is added once.</li>
                     <li><strong>Pickup from the shop:</strong> always free. We'll message you when your order is ready at the counter.</li>
                 </ul>
                 <h3>Tracking</h3>

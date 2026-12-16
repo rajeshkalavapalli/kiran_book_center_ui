@@ -33,22 +33,35 @@ const renderShop = () =>
         </StrictMode>
     );
 
-const renderUnavailable = () =>
+const renderUnavailable = (waking) =>
     root.render(
         <ThemeProvider theme={theme}>
             <CssBaseline />
-            <ShopUnavailable onRetry={start} />
+            <ShopUnavailable waking={waking} onRetry={start} />
         </ThemeProvider>
     );
 
 // Shop details, categories and filters come from the customer API before the first page is shown.
+// The server may need a little time to wake up (first visit after a quiet spell), so it is asked again for
+// about a minute, with a calm "opening" screen, before the "short break" page is shown.
+const WAIT_MS = 75000;
+const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 async function start() {
-    try {
-        await loadShopData();
-        renderShop();
-    } catch {
-        renderUnavailable();
+    const started = Date.now();
+    const calm = setTimeout(() => renderUnavailable(true), 1200); // only shown if it takes a while
+    for (let attempt = 1; ; attempt += 1) {
+        try {
+            await loadShopData();
+            clearTimeout(calm);
+            renderShop();
+            return;
+        } catch {
+            if (Date.now() - started > WAIT_MS) break;
+            await pause(Math.min(2000 * attempt, 8000));
+        }
     }
+    clearTimeout(calm);
+    renderUnavailable(false);
 }
 
 start();

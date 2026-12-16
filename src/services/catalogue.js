@@ -42,6 +42,9 @@ export const getProducts = (filters = {}) =>
         })}`
     );
 
+// Up to 8 products for what is typed so far in the search bar. `signal` drops an answer that is no longer needed.
+export const getSuggestions = (typed, signal) => get(`/suggest${query({ q: typed })}`, { signal });
+
 // Values the shop filters can offer (class levels, boards, price range), loaded at start-up.
 export const getFacets = () => facets;
 

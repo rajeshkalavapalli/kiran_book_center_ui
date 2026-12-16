@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
-import { Badge, Box, Button, Divider, Drawer, IconButton, InputBase, Link, Popover, Snackbar, Tooltip, Typography, useMediaQuery } from "@mui/material";
+import { Badge, Box, Button, Divider, Drawer, IconButton, Link, Popover, Snackbar, Tooltip, Typography, useMediaQuery } from "@mui/material";
 import { useTheme } from "@mui/material/styles";
-import SearchRoundedIcon from "@mui/icons-material/SearchRounded";
 import LocalMallOutlinedIcon from "@mui/icons-material/LocalMallOutlined";
 import FavoriteBorderRoundedIcon from "@mui/icons-material/FavoriteBorderRounded";
 import PersonOutlineRoundedIcon from "@mui/icons-material/PersonOutlineRounded";
@@ -15,9 +14,10 @@ import LocalShippingOutlinedIcon from "@mui/icons-material/LocalShippingOutlined
 import ReceiptLongOutlinedIcon from "@mui/icons-material/ReceiptLongOutlined";
 import SchoolOutlinedIcon from "@mui/icons-material/SchoolOutlined";
 import ChevronRightRoundedIcon from "@mui/icons-material/ChevronRightRounded";
-import { Link as RouterLink, Outlet, useLocation, useNavigate, useSearchParams } from "react-router-dom";
+import { Link as RouterLink, Outlet, useLocation, useSearchParams } from "react-router-dom";
 
 import BrandMark from "../BrandMark/BrandMark";
+import SearchBar from "../SearchBar/SearchBar";
 import { Shell } from "../Common/Common";
 import { useShop } from "../../context/ShopContext";
 import { useAuth } from "../../context/AuthContext";
@@ -27,51 +27,6 @@ import { whatsappLink } from "../../configurations/format";
 import { useContentVersions } from "../../context/ContentVersionContext";
 import PageErrorBoundary from "./PageErrorBoundary";
 import QuoteStrip from "./QuoteStrip";
-
-function SearchBox({ onDone }) {
-    const { brand } = useTheme();
-    const navigate = useNavigate();
-    const [params] = useSearchParams();
-    const [q, setQ] = useState(params.get("q") || "");
-
-    useEffect(() => {
-        setQ(params.get("q") || "");
-    }, [params]);
-
-    const submit = (e) => {
-        e.preventDefault();
-        const term = q.trim();
-        navigate(term ? `/shop?q=${encodeURIComponent(term)}` : "/shop");
-        onDone?.();
-    };
-
-    return (
-        <Box
-            component="form"
-            role="search"
-            onSubmit={submit}
-            sx={{
-                display: "flex",
-                alignItems: "center",
-                width: "100%",
-                height: 48,
-                bgcolor: brand.color.surface,
-                border: "1.5px solid transparent",
-                borderRadius: `${brand.radius.sm}px`,
-                pl: 1.75,
-                pr: 0.5,
-                transition: `border-color ${brand.motion.fast}, background-color ${brand.motion.fast}`,
-                "&:focus-within": { borderColor: brand.color.accent, bgcolor: brand.color.white },
-            }}
-        >
-            <SearchRoundedIcon sx={{ color: brand.color.inkMuted, mr: 1.25 }} />
-            <InputBase value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search books, authors, class or ISBN" inputProps={{ "aria-label": "Search the shop" }} sx={{ flex: 1, fontSize: 14.5, fontWeight: 500 }} />
-            <Button type="submit" variant="contained" sx={{ minHeight: 38, px: 2.25, borderRadius: `${brand.radius.xs + 2}px` }}>
-                Search
-            </Button>
-        </Box>
-    );
-}
 
 function AnnouncementBar() {
     const { brand } = useTheme();
@@ -176,7 +131,7 @@ function CategoryBar() {
                         </Box>
                     ))}
                 </Box>
-                <Box component={RouterLink} to="/school-orders" sx={{ ...link(location.pathname === "/school-orders"), color: brand.color.accent, flexShrink: 0 }}>School orders</Box>
+                <Box component={RouterLink} to="/school-orders" sx={{ ...link(location.pathname === "/school-orders"), color: brand.color.accent, flexShrink: 0 }}>Order Requests</Box>
                 <Box component={RouterLink} to="/request" sx={{ ...link(location.pathname === "/request"), color: brand.color.accent, flexShrink: 0 }}>Request a book</Box>
             </Shell>
         </Box>
@@ -235,7 +190,7 @@ function Header() {
                     <IconButton onClick={() => setMenuOpen(true)} aria-label="Open menu" sx={{ ml: -1 }}><MenuRoundedIcon /></IconButton>
                 )}
                 <BrandMark />
-                {isDesktop ? <Box sx={{ flex: 1, maxWidth: 680, mx: "auto" }}><SearchBox /></Box> : <Box sx={{ flex: 1 }} />}
+                {isDesktop ? <Box sx={{ flex: 1, maxWidth: 680, mx: "auto" }}><SearchBar /></Box> : <Box sx={{ flex: 1 }} />}
                 <Box sx={{ display: "flex", alignItems: "center", gap: { xs: 0.25, md: 1 } }}>
                     <Box component={RouterLink} to={customer ? "/account" : "/login"} sx={{ display: "flex", alignItems: "center", gap: 1, px: { xs: 0.75, md: 1.25 }, py: 0.75, borderRadius: `${brand.radius.sm}px`, color: brand.color.ink, textDecoration: "none", "&:hover": { bgcolor: brand.color.surface } }} aria-label={customer ? "My account" : "Sign in"}>
                         {customer ? (
@@ -265,7 +220,7 @@ function Header() {
                     </Box>
                 </Box>
             </Shell>
-            {!isDesktop && <Shell sx={{ pb: 1.5 }}><SearchBox /></Shell>}
+            {!isDesktop && <Shell sx={{ pb: 1.5 }}><SearchBar /></Shell>}
             <CategoryBar />
             <MobileMenu open={menuOpen} onClose={() => setMenuOpen(false)} />
         </Box>

@@ -40,12 +40,13 @@ export const query = (params = {}) => {
 };
 
 // Calls the API with the customer's token (when signed in). Errors carry `status` and the API's message.
-export const request = async (method, path, body) => {
+export const request = async (method, path, body, signal) => {
     const session = readSession();
     let res;
     try {
         res = await fetch(`${API}${path}`, {
             method,
+            signal,
             headers: { ...(body !== undefined ? { "Content-Type": "application/json" } : {}), ...(session ? { Authorization: `Bearer ${session.token}` } : {}) },
             body: body !== undefined ? JSON.stringify(body) : undefined,
         });
@@ -59,7 +60,7 @@ export const request = async (method, path, body) => {
     return data;
 };
 
-export const get = (path) => request("GET", path);
+export const get = (path, { signal } = {}) => request("GET", path, undefined, signal);
 export const post = (path, body = {}) => request("POST", path, body);
 export const put = (path, body = {}) => request("PUT", path, body);
 export const del = (path) => request("DELETE", path);

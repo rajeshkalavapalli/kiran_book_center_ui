@@ -2,18 +2,18 @@ import { useEffect, useState } from "react";
 import { Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, Link, Skeleton, TextField, Typography } from "@mui/material";
 import { useTheme } from "@mui/material/styles";
 import ChevronRightRoundedIcon from "@mui/icons-material/ChevronRightRounded";
-import ReceiptLongOutlinedIcon from "@mui/icons-material/ReceiptLongOutlined";
 import { Link as RouterLink, useParams } from "react-router-dom";
 
 import BookCover from "../../components/BookCover/BookCover";
 import { NetBadge } from "../../components/PriceTag/PriceTag";
-import { HistoryNotes, StatusStamp, StatusTrack } from "../../components/Status/Status";
-import { FormError, Panel, PaymentDetails } from "../../components/Forms/Forms";
+import { StatusStamp } from "../../components/Status/Status";
+import OrderProgress from "../../components/OrderProgress/OrderProgress";
+import { FormError, Panel } from "../../components/Forms/Forms";
 import { useAuth } from "../../context/AuthContext";
 import { useAccountRefresh } from "../../context/AccountActivityContext";
 import { cancelOrder, getOrder, listOrders } from "../../services/orders";
 import { rupees } from "../../configurations/format";
-import { CUSTOMER_CAN_CANCEL, ORDER_STATUS_LABEL, ORDER_STEPS, PAYMENT_LABEL, PAYMENT_STATUS_LABEL, REQUEST_STATUS_LABEL, formatDate } from "../../configurations/shopRules";
+import { CUSTOMER_CAN_CANCEL, ORDER_STATUS_LABEL, PAYMENT_STATUS_LABEL, REQUEST_STATUS_LABEL, awaitingPayment, formatDate, paymentSent } from "../../configurations/shopRules";
 
 // How a paid quote was paid (the shop records it), for the My orders list.
 const PAID_VIA = { UPI: "UPI", BANK: "Bank transfer", CASH: "Cash", COD: "Cash", RAZORPAY: "Online" };
@@ -51,7 +51,7 @@ export function OrdersList() {
             {orders.map((o) => {
                 const quote = o.Kind === "REQUEST";
                 return (
-                <Box component="li" key={o.OrderNo}>
+                <Box component="li" key={o.OrderNo} sx={{ bgcolor: brand.color.card, border: `1px solid ${brand.color.line}`, borderRadius: `${brand.radius.md}px`, overflow: "hidden", transition: `border-color ${brand.motion.fast}`, "&:hover": { borderColor: brand.color.ink } }}>
                     <Box
                         component={RouterLink}
                         to={quote ? `/account/requests/${o.OrderNo}` : `/account/orders/${o.OrderNo}`}
@@ -61,13 +61,8 @@ export function OrdersList() {
                             alignItems: "center",
                             gap: { xs: 1.5, sm: 2.5 },
                             p: { xs: 2, sm: 2.25 },
-                            bgcolor: brand.color.card,
-                            border: `1px solid ${brand.color.line}`,
-                            borderRadius: `${brand.radius.md}px`,
                             textDecoration: "none",
                             color: brand.color.ink,
-                            transition: `border-color ${brand.motion.fast}`,
-                            "&:hover": { borderColor: brand.color.ink },
                         }}
                     >
                         <Box sx={{ display: { xs: "none", sm: "flex" }, ml: 0.5, minWidth: 40 }}>
@@ -94,6 +89,12 @@ export function OrdersList() {
                         </Box>
                         <ChevronRightRoundedIcon sx={{ color: brand.color.inkFaint, gridRow: { xs: "1 / span 2", sm: "auto" }, gridColumn: { xs: 2, sm: "auto" } }} />
                     </Box>
+                    {!quote && (
+                        <Box sx={{ display: "flex", gap: 3, px: { xs: 2, sm: 2.25 }, py: 1.25, borderTop: `1px solid ${brand.color.line}`, fontSize: 13.5 }}>
+                            <Link component={RouterLink} to={`/account/orders/${o.OrderNo}`} aria-label={`Track order ${o.OrderNo}`}>Track order</Link>
+                            <Link component={RouterLink} to={`/account/orders/${o.OrderNo}/receipt`} aria-label={`Receipt for ${o.OrderNo}`}>Receipt</Link>
+                        </Box>
+                    )}
                 </Box>
                 );
             })}
@@ -101,48 +102,46 @@ export function OrdersList() {
     );
 }
 
-export function OrderSummaryLines({ order }) {
+// What was ordered, across the full width, with the totals at the end.
+function OrderItems({ order }) {
     const { brand } = useTheme();
-    const row = { display: "flex", justifyContent: "space-between", gap: 2, py: 0.6, fontSize: 14 };
+    const c = brand.color;
+    const saved = order.MrpTotal - order.Subtotal;
+    const pad = { px: { xs: 2.25, sm: 3.5 } };
+    const row = { display: "flex", justifyContent: "space-between", gap: 2, py: 0.5, fontSize: 14.5 };
+    const totalLabel = order.PaymentStatus === "PAID" ? "Total paid" : order.PaymentStatus === "REFUNDED" || order.Status === "CANCELLED" ? "Order total" : "Total to pay";
     return (
-        <>
-            <Box component="ul" sx={{ listStyle: "none", m: 0, p: 0 }}>
-                {order.Items.map((it) => (
-                    <Box component="li" key={it.ProductId} sx={{ display: "grid", gridTemplateColumns: "44px 1fr auto", gap: 1.75, alignItems: "center", py: 1.25, borderBottom: `1px solid ${brand.color.line}` }}>
-                        <Box {...(it.Slug ? { component: RouterLink, to: `/book/${it.Slug}` } : {})}>
-                            <BookCover product={it} mini />
-                        </Box>
-                        <Box sx={{ minWidth: 0 }}>
-                            <Typography sx={{ fontWeight: 600, fontSize: 14, lineHeight: 1.35 }}>{it.Title}</Typography>
-                            <Box sx={{ display: "flex", alignItems: "center", gap: 0.75, fontSize: 12.5, color: brand.color.inkMuted, mt: 0.25 }}>
-                                {it.Qty} × {rupees(it.UnitPrice)} {it.PricingMode === "NET" && <NetBadge />}
+        <Box component="section" aria-labelledby="order-items" sx={{ bgcolor: c.card, border: `1px solid ${c.line}`, borderRadius: `${brand.radius.lg}px` }}>
+            <Box sx={{ ...pad, pt: 3 }}>
+                <Typography id="order-items" variant="h3" component="h3">In this order</Typography>
+                <Box component="ul" sx={{ listStyle: "none", m: 0, p: 0, mt: 1 }}>
+                    {order.Items.map((it, i) => {
+                        const link = it.Slug ? { component: RouterLink, to: `/book/${it.Slug}` } : {};
+                        return (
+                            <Box component="li" key={it.ProductId} sx={{ display: "grid", gridTemplateColumns: { xs: "58px minmax(0, 1fr) auto", sm: "72px minmax(0, 1fr) auto" }, gap: { xs: 1.75, sm: 2.5 }, alignItems: "center", py: 2.25, borderTop: i ? `1px solid ${c.line}` : 0 }}>
+                                <Box {...link}><BookCover product={it} mini /></Box>
+                                <Box>
+                                    <Typography {...link} sx={{ fontWeight: 700, fontSize: { xs: 15, sm: 16 }, lineHeight: 1.4, color: c.ink, textDecoration: "none" }}>{it.Title}</Typography>
+                                    {it.Author && <Typography sx={{ fontSize: 13.5, color: c.inkMuted }}>{it.Author}</Typography>}
+                                    <Box sx={{ display: "flex", alignItems: "center", gap: 0.75, fontSize: 13.5, color: c.inkMuted, mt: 0.25 }}>
+                                        {it.Qty} × {rupees(it.UnitPrice)} {it.PricingMode === "NET" && <NetBadge />}
+                                    </Box>
+                                </Box>
+                                <Typography sx={{ fontWeight: 700, fontSize: 16 }}>{rupees(it.UnitPrice * it.Qty)}</Typography>
                             </Box>
-                        </Box>
-                        <Typography sx={{ fontWeight: 600, fontSize: 14 }}>{rupees(it.UnitPrice * it.Qty)}</Typography>
-                    </Box>
-                ))}
-            </Box>
-            <Box sx={{ pt: 1.5 }}>
-                <Box sx={row}>
-                    <span>Items</span>
-                    <span>{rupees(order.Subtotal)}</span>
-                </Box>
-                {order.MrpTotal > order.Subtotal && (
-                    <Box sx={{ ...row, color: brand.color.success }}>
-                        <span>You saved</span>
-                        <span>{rupees(order.MrpTotal - order.Subtotal)}</span>
-                    </Box>
-                )}
-                <Box sx={row}>
-                    <span>{order.FulfilmentType === "PICKUP" ? "Pickup from shop" : `Delivery${order.ZoneName ? ` (${order.ZoneName})` : ""}`}</span>
-                    <span>{order.ShippingCharge ? rupees(order.ShippingCharge) : "Free"}</span>
-                </Box>
-                <Box sx={{ ...row, mt: 0.75, pt: 1.25, borderTop: `1px solid ${brand.color.line}`, fontWeight: 700, fontSize: 16 }}>
-                    <span>Total (incl. GST)</span>
-                    <span>{rupees(order.GrandTotal)}</span>
+                        );
+                    })}
                 </Box>
             </Box>
-        </>
+            <Box sx={{ ...pad, py: 2.75, borderTop: `1px solid ${c.line}`, display: "flex", justifyContent: "space-between", alignItems: "flex-end", gap: 2.5, flexWrap: "wrap" }}>
+                <Box sx={{ color: c.success, fontWeight: 700, fontSize: 14.5 }}>{saved > 0 && `You saved ${rupees(saved)} on this order`}</Box>
+                <Box sx={{ width: { xs: "100%", sm: 300 } }}>
+                    <Box sx={{ ...row, color: c.inkMuted }}><span>Items</span><span>{rupees(order.Subtotal)}</span></Box>
+                    <Box sx={{ ...row, color: c.inkMuted }}><span>{order.FulfilmentType === "PICKUP" ? "Pickup from the shop" : "Delivery"}</span><span>{order.ShippingCharge ? rupees(order.ShippingCharge) : "Free"}</span></Box>
+                    <Box sx={{ ...row, pt: 1.25, alignItems: "baseline", fontWeight: 700, fontSize: 16 }}><span>{totalLabel}</span><Box component="span" sx={{ fontSize: 21 }}>{rupees(order.GrandTotal)}</Box></Box>
+                </Box>
+            </Box>
+        </Box>
     );
 }
 
@@ -183,90 +182,45 @@ export function OrderDetail() {
         }
     };
 
-    const awaitingUpi = order.PaymentMethod === "UPI_LATER" && order.PaymentStatus === "PENDING" && order.Status !== "CANCELLED";
-
     return (
-        <Box sx={{ display: "grid", gap: 2.5 }}>
-            <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 2, flexWrap: "wrap" }}>
-                <Box>
-                    <Link component={RouterLink} to="/account" sx={{ fontSize: 13 }}>← All orders</Link>
-                    <Box sx={{ display: "flex", alignItems: "center", gap: 1.5, mt: 0.75, flexWrap: "wrap" }}>
-                        <Typography variant="h3" component="h2" sx={{ fontFamily: brand.font.mono, fontWeight: 500, fontSize: 22 }}>{order.OrderNo}</Typography>
-                        <StatusStamp status={order.Status} label={ORDER_STATUS_LABEL[order.Status]} />
-                    </Box>
-                    <Typography variant="body2" sx={{ color: brand.color.inkMuted, mt: 0.5 }}>Placed {formatDate(order.PlacedOn, true)}</Typography>
-                </Box>
-                <Box sx={{ display: "flex", gap: 1 }}>
-                    <Button variant="outlined" startIcon={<ReceiptLongOutlinedIcon />} disabled title="Available once the shop issues the GST invoice" sx={{ bgcolor: brand.color.card }}>
-                        Invoice
-                    </Button>
-                    {CUSTOMER_CAN_CANCEL.includes(order.Status) && (
-                        <Button variant="outlined" color="primary" onClick={() => setCancelOpen(true)} sx={{ bgcolor: brand.color.card, borderColor: brand.color.dangerMist, color: brand.color.danger }}>
-                            Cancel order
-                        </Button>
-                    )}
-                </Box>
+        <Box sx={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 2.5 }}>
+            <Box sx={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", columnGap: 3, rowGap: 0.5, flexWrap: "wrap", fontSize: 14 }}>
+                <Link component={RouterLink} to="/account">← All orders</Link>
+                <Box sx={{ color: brand.color.inkMuted }}><Box component="span" sx={{ color: brand.color.ink, fontWeight: 700 }}>{order.OrderNo}</Box>, placed {formatDate(order.PlacedOn)}</Box>
             </Box>
             <FormError message={error} />
 
-            {awaitingUpi && (
-                <Panel title="Pay for this order" sx={{ borderColor: brand.color.amber }}>
-                    <PaymentDetails amount={rupees(order.GrandTotal)} reference={order.OrderNo} />
-                </Panel>
+            {awaitingPayment(order) && (
+                <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 2, flexWrap: "wrap", p: 2.25, borderRadius: `${brand.radius.md}px`, bgcolor: brand.color.amberMist, border: `1px solid ${brand.color.amber}` }}>
+                    <Box sx={{ flex: "1 1 260px", minWidth: 0 }}>
+                        <Typography variant="h5" component="h3">{paymentSent(order) ? "The shop is checking your payment" : `${rupees(order.GrandTotal)} to pay`}</Typography>
+                        <Typography variant="body2" sx={{ color: brand.color.inkSoft, mt: 0.25 }}>
+                            {paymentSent(order)
+                                ? `You told us on ${formatDate(order.PaymentSentOn, true)} that you paid${order.PaymentSentRef ? ` (ref ${order.PaymentSentRef})` : ""}. This page updates once it's confirmed.`
+                                : order.PayBefore
+                                  ? `Not confirmed yet. Pay before ${formatDate(order.PayBefore, true)} or the order is cancelled.`
+                                  : "We start packing once your payment reaches us."}
+                        </Typography>
+                    </Box>
+                    <Button component={RouterLink} to={`/pay/${order.OrderNo}${paymentSent(order) ? "?again=1" : ""}`} variant={paymentSent(order) ? "text" : "contained"}>{paymentSent(order) ? "Payment didn't go through?" : "Pay now"}</Button>
+                </Box>
             )}
 
-            <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", lg: "1fr 1fr" }, gap: 2.5, alignItems: "start" }}>
-                <Panel title="Where is it?">
-                    <StatusTrack steps={ORDER_STEPS[order.FulfilmentType]} labels={ORDER_STATUS_LABEL} status={order.Status} history={order.History} endedNote={order.CancelReason} />
-                    {order.TrackingNo && (
-                        <Box sx={{ mt: 2.5, p: 1.75, bgcolor: brand.color.surface, borderRadius: `${brand.radius.sm}px`, fontSize: 14 }}>
-                            <strong>{order.CourierName}</strong> · tracking no. <Box component="span" sx={{ fontFamily: brand.font.mono }}>{order.TrackingNo}</Box>
-                            {order.TrackingUrl && (
-                                <> · <Link href={order.TrackingUrl} target="_blank" rel="noopener noreferrer">Track on courier site</Link></>
-                            )}
-                        </Box>
-                    )}
-                    <Box sx={{ mt: 2.5 }}>
-                        <HistoryNotes history={order.History} />
-                    </Box>
-                </Panel>
+            <OrderProgress order={order} />
+            <OrderItems order={order} />
 
-                <Box sx={{ display: "grid", gap: 2.5 }}>
-                    <Panel title="Items">
-                        <OrderSummaryLines order={order} />
-                    </Panel>
-                    <Panel title={order.FulfilmentType === "PICKUP" ? "Pickup & payment" : "Delivery & payment"}>
-                        <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", sm: "1fr 1fr" }, gap: 2.5, fontSize: 14 }}>
-                            <Box>
-                                <Typography sx={{ fontSize: 12, fontWeight: 700, letterSpacing: "0.1em", textTransform: "uppercase", color: brand.color.inkMuted, mb: 0.5 }}>{order.FulfilmentType === "PICKUP" ? "Pickup" : "Ship to"}</Typography>
-                                {order.FulfilmentType === "PICKUP" ? (
-                                    <Typography variant="body2">From the shop counter. We'll message you when it's ready.</Typography>
-                                ) : (
-                                    <Typography variant="body2">
-                                        {order.ShipName} · +91 {order.ShipMobile}
-                                        <br />
-                                        {order.ShipLine1}
-                                        {order.ShipLine2 && <>, {order.ShipLine2}</>}
-                                        <br />
-                                        {order.ShipCity}, {order.ShipState} {order.ShipPincode}
-                                    </Typography>
-                                )}
-                            </Box>
-                            <Box>
-                                <Typography sx={{ fontSize: 12, fontWeight: 700, letterSpacing: "0.1em", textTransform: "uppercase", color: brand.color.inkMuted, mb: 0.5 }}>Payment</Typography>
-                                <Typography variant="body2">{PAYMENT_LABEL[order.PaymentMethod]}</Typography>
-                                <Typography variant="body2" sx={{ color: order.PaymentStatus === "PAID" ? brand.color.success : brand.color.warn, fontWeight: 600 }}>{PAYMENT_STATUS_LABEL[order.PaymentStatus]}</Typography>
-                            </Box>
-                        </Box>
-                    </Panel>
+            {CUSTOMER_CAN_CANCEL.includes(order.Status) && (
+                <Box sx={{ display: "flex", alignItems: "center", gap: 1, flexWrap: "wrap", fontSize: 14, color: brand.color.inkMuted }}>
+                    Changed your mind?
+                    <Button size="small" onClick={() => setCancelOpen(true)} sx={{ color: brand.color.danger, px: 1 }}>Cancel order</Button>
                 </Box>
-            </Box>
+            )}
 
             <Dialog open={cancelOpen} onClose={() => !busy && setCancelOpen(false)} maxWidth="xs" fullWidth>
                 <DialogTitle sx={{ fontFamily: brand.font.display }}>Cancel {order.OrderNo}?</DialogTitle>
                 <DialogContent>
                     <Typography variant="body2" sx={{ color: brand.color.inkSoft, mb: 2 }}>
-                        The items go back on the shelf. If you've already paid by UPI, the shop will refund you.
+                        The items go back on the shelf. If you've already paid, the shop will refund you.
                     </Typography>
                     <TextField fullWidth size="small" label="Reason (optional)" value={reason} onChange={(e) => setReason(e.target.value)} />
                 </DialogContent>

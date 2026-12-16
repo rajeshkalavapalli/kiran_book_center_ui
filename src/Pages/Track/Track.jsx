@@ -5,10 +5,10 @@ import { Link as RouterLink } from "react-router-dom";
 
 import { Shell } from "../../components/Common/Common";
 import { Field, FormError, MobileField } from "../../components/Forms/Forms";
-import { StatusStamp, StatusTrack } from "../../components/Status/Status";
+import OrderProgress from "../../components/OrderProgress/OrderProgress";
 import { trackOrder } from "../../services/orders";
 import { rupees } from "../../configurations/format";
-import { ORDER_STATUS_LABEL, ORDER_STEPS, PAYMENT_STATUS_LABEL, formatDate } from "../../configurations/shopRules";
+import { PAYMENT_STATUS_LABEL, formatDate } from "../../configurations/shopRules";
 
 // Public order tracking: order number + mobile, no sign-in needed.
 export default function Track() {
@@ -38,7 +38,7 @@ export default function Track() {
 
     return (
         <Shell sx={{ py: { xs: 4, md: 7 } }}>
-            <Box sx={{ maxWidth: 620, mx: "auto" }}>
+            <Box sx={{ maxWidth: 820, mx: "auto" }}>
                 <Typography variant="overline" sx={{ color: brand.color.accent }}>No sign-in needed</Typography>
                 <Typography variant="h2" component="h1" sx={{ mt: 0.5 }}>Track an order</Typography>
                 <Typography sx={{ color: brand.color.inkMuted, mt: 1 }}>You'll find the order number on the confirmation page and in our WhatsApp message.</Typography>
@@ -52,21 +52,11 @@ export default function Track() {
 
                 {order && (
                     <Box sx={{ mt: 3 }}>
-                        <Box sx={{ bgcolor: brand.color.card, border: `1px solid ${brand.color.line}`, borderBottom: 0, boxShadow: brand.shadow.card, p: { xs: 2.5, sm: 3.5 } }}>
-                            <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 2, flexWrap: "wrap", pb: 2, mb: 2.5, borderBottom: `1px dashed ${brand.color.lineStrong}` }}>
-                                <Box>
-                                    <Typography sx={{ fontFamily: brand.font.mono, fontSize: 18 }}>{order.OrderNo}</Typography>
-                                    <Typography variant="body2" sx={{ color: brand.color.inkMuted }}>Placed {formatDate(order.PlacedOn)} · {rupees(order.GrandTotal)} · {PAYMENT_STATUS_LABEL[order.PaymentStatus]}</Typography>
-                                </Box>
-                                <StatusStamp status={order.Status} label={ORDER_STATUS_LABEL[order.Status]} />
-                            </Box>
-                            <StatusTrack steps={ORDER_STEPS[order.FulfilmentType]} labels={ORDER_STATUS_LABEL} status={order.Status} history={order.History} />
-                            {order.TrackingNo && (
-                                <Box sx={{ mt: 2.5, p: 1.75, bgcolor: brand.color.surface, borderRadius: `${brand.radius.sm}px`, fontSize: 14 }}>
-                                    <strong>{order.CourierName}</strong> · tracking no. <Box component="span" sx={{ fontFamily: brand.font.mono }}>{order.TrackingNo}</Box>
-                                </Box>
-                            )}
+                        <Box sx={{ display: "flex", justifyContent: "space-between", columnGap: 3, rowGap: 0.5, flexWrap: "wrap", mb: 1.5, fontSize: 14, color: brand.color.inkMuted }}>
+                            <Box><Box component="span" sx={{ color: brand.color.ink, fontWeight: 700 }}>{order.OrderNo}</Box>, placed {formatDate(order.PlacedOn)}</Box>
+                            <Box>{rupees(order.GrandTotal)}, {PAYMENT_STATUS_LABEL[order.PaymentStatus].toLowerCase()}</Box>
                         </Box>
+                        <OrderProgress order={order} />
                         <Typography variant="body2" sx={{ mt: 2, color: brand.color.inkMuted, textAlign: "center" }}>
                             <Link component={RouterLink} to="/login">Sign in</Link> to see the items, payment details and invoice.
                         </Typography>

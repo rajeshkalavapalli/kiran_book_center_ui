@@ -1,7 +1,7 @@
 {
   "name": "kiran-book-center-ui",
   "private": true,
-  "version": "0.1.15",
+  "version": "0.1.25",
   "description": "Kiran Book Center shop website: home, shop, product pages, bag, checkout, accounts, tracking and requests.",
   "type": "module",
   "scripts": {
@@ -16,6 +16,7 @@
     "@mui/icons-material": "^9.4.0",
     "@mui/material": "^9.4.0",
     "axios": "^1.19.0",
+    "qrcode.react": "^4.2.0",
     "react": "^19.2.8",
     "react-dom": "^19.2.8",
     "react-router-dom": "^7.18.2"

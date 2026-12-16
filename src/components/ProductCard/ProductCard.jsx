@@ -6,6 +6,7 @@ import { Link as RouterLink } from "react-router-dom";
 
 import BookCover from "../BookCover/BookCover";
 import PriceTag from "../PriceTag/PriceTag";
+import DeliveryTag from "../DeliveryTag/DeliveryTag";
 import { useShop } from "../../context/ShopContext";
 import { stockState } from "../../configurations/format";
 
@@ -62,7 +63,7 @@ export default function ProductCard({ product }) {
 
             <Box sx={{ pt: 1.5, px: 0.5, display: "flex", flexDirection: "column", flex: 1, gap: 0.4 }}>
                 <Typography variant="caption" sx={{ color: brand.color.inkMuted, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", fontWeight: 600 }}>
-                    {product.Author || product.Publisher || " "}
+                    {[product.Author, product.Publisher].filter(Boolean).join(" · ") || " "}
                 </Typography>
                 <Typography
                     component={RouterLink}
@@ -74,6 +75,7 @@ export default function ProductCard({ product }) {
                 <Box sx={{ mt: 0.5 }}>
                     <PriceTag product={product} />
                     <Typography sx={{ fontSize: 11.5, fontWeight: 700, mt: 0.5, color: stock.key === "low" ? brand.color.warn : out ? brand.color.inkFaint : brand.color.success }}>{stock.label}</Typography>
+                    {product.FreeShipping && <DeliveryTag free sx={{ mt: 0.4 }} />}
                 </Box>
                 <Box sx={{ flex: 1 }} />
                 <Button fullWidth variant={out ? "outlined" : "contained"} color="secondary" disabled={out} onClick={() => addToCart(product)} sx={{ mt: 1.25, minHeight: 38 }}>

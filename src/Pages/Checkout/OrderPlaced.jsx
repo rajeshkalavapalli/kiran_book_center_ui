@@ -1,17 +1,54 @@
 import { useEffect, useState } from "react";
-import { Box, Button, Skeleton, Typography } from "@mui/material";
+import { Box, Button, IconButton, Skeleton, Typography } from "@mui/material";
 import { useTheme } from "@mui/material/styles";
-import CheckCircleRoundedIcon from "@mui/icons-material/CheckCircleRounded";
-import { Link as RouterLink, useParams } from "react-router-dom";
+import CheckRoundedIcon from "@mui/icons-material/CheckRounded";
+import CheckCircleOutlineRoundedIcon from "@mui/icons-material/CheckCircleOutlineRounded";
+import ContentCopyRoundedIcon from "@mui/icons-material/ContentCopyRounded";
+import { Navigate, Link as RouterLink, useParams } from "react-router-dom";
 
+import CheckoutSteps from "./CheckoutSteps";
 import { Shell } from "../../components/Common/Common";
-import { FormError, Panel, PaymentDetails } from "../../components/Forms/Forms";
-import { OrderSummaryLines } from "../Account/Orders";
+import { FormError } from "../../components/Forms/Forms";
+import BookCover from "../../components/BookCover/BookCover";
 import { useAuth } from "../../context/AuthContext";
+import { useAccountRefresh } from "../../context/AccountActivityContext";
 import { getOrder } from "../../services/orders";
+import { settings } from "../../services/shopData";
 import { rupees } from "../../configurations/format";
-import { PAYMENT_LABEL } from "../../configurations/shopRules";
+import { awaitingPayment, deliveryEstimate, paymentSent } from "../../configurations/shopRules";
 
+// What the page says, by how the order is paid and received.
+const wording = (order) => {
+    const pickup = order.FulfilmentType === "PICKUP";
+    const next = pickup ? "We'll get them ready and message you on WhatsApp when they're waiting at the counter." : "We'll pack them and share the tracking number when they ship.";
+    if (paymentSent(order)) return { badge: "Order placed", note: "Your items are reserved. We're checking your payment and will start packing once it's confirmed.", total: "Total" };
+    if (order.PaymentStatus === "PAID") return { badge: "Order placed and paid", note: `Your items are reserved. ${next}`, total: "Total paid" };
+    return { badge: "Order placed", note: `Your items are reserved. ${next}`, total: pickup ? "To pay at the shop" : "To pay on delivery" };
+};
+
+function OrderNumber({ no }) {
+    const { brand } = useTheme();
+    const [copied, setCopied] = useState(false);
+    const copy = async () => {
+        try {
+            await navigator.clipboard.writeText(no);
+            setCopied(true);
+            setTimeout(() => setCopied(false), 1600);
+        } catch {
+            // clipboard blocked: the number is still on screen
+        }
+    };
+    return (
+        <Box sx={{ display: "flex", alignItems: "center", gap: 0.5 }}>
+            <Typography sx={{ fontFamily: brand.font.mono, fontSize: 19, color: brand.color.white }}>{no}</Typography>
+            <IconButton size="small" onClick={copy} aria-label={copied ? "Copied" : "Copy order number"} sx={{ color: brand.color.onDark }}>
+                {copied ? <CheckRoundedIcon sx={{ fontSize: 17 }} /> : <ContentCopyRoundedIcon sx={{ fontSize: 16 }} />}
+            </IconButton>
+        </Box>
+    );
+}
+
+// The order confirmation: the last step, after payment. An unpaid online or UPI order goes to its payment page.
 export default function OrderPlaced() {
     const { brand } = useTheme();
     const { orderNo } = useParams();
@@ -29,52 +66,78 @@ export default function OrderPlaced() {
             live = false;
         };
     }, [customer, orderNo]);
+    useAccountRefresh(() => getOrder(customer.CustomerId, orderNo).then(setOrder).catch(() => null)); // live: the shop confirming the payment
 
-    if (order === undefined) return <Shell sx={{ py: 6 }}><Skeleton variant="rounded" height={300} /></Shell>;
+    if (order === undefined) return <Shell sx={{ py: 6 }}><Skeleton variant="rounded" height={420} /></Shell>;
     if (!order) return <Shell sx={{ py: 6 }}><FormError message={error} /></Shell>;
+    if (order.Status === "CANCELLED") return <Navigate to={`/account/orders/${order.OrderNo}`} replace />;
+    if (awaitingPayment(order) && !paymentSent(order)) return <Navigate to={`/pay/${order.OrderNo}`} replace />;
 
-    const upi = order.PaymentMethod === "UPI_LATER";
+    const c = brand.color;
+    const pickup = order.FulfilmentType === "PICKUP";
+    const text = wording(order);
+    const estimate = deliveryEstimate(order);
+    const label = { fontSize: 13, color: c.inkMuted };
 
     return (
-        <Shell sx={{ pt: { xs: 4, md: 6 } }}>
-            <Box sx={{ maxWidth: 760, mx: "auto", display: "grid", gap: 3 }}>
-                {/* confirmation */}
-                <Box>
-                    <Box sx={{ position: "relative", bgcolor: brand.color.card, border: `1px solid ${brand.color.line}`, borderRadius: `${brand.radius.lg}px`, boxShadow: brand.shadow.card, p: { xs: 3, md: 4.5 }, textAlign: "center", overflow: "hidden" }}>
-                        <Box aria-hidden sx={{ width: 64, height: 64, mx: "auto", mb: 2.5, borderRadius: "50%", bgcolor: brand.color.accentMist, color: brand.color.accent, display: "grid", placeItems: "center" }}>
-                            <CheckCircleRoundedIcon sx={{ fontSize: 36 }} />
+        <Shell sx={{ pt: { xs: 3, md: 5 } }}>
+            <Box sx={{ maxWidth: 820, mx: "auto", display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 2.5 }}>
+                <CheckoutSteps at={2} pay={order.PaymentMethod !== "COD"} />
+
+                <Box sx={{ bgcolor: c.card, border: `1px solid ${c.line}`, borderRadius: `${brand.radius.lg}px`, boxShadow: brand.shadow.lift, overflow: "hidden" }}>
+                    <Box sx={{ bgcolor: c.accentDark, color: c.white, px: { xs: 3, sm: 5 }, py: { xs: 3.5, sm: 5 } }}>
+                        <Box sx={{ display: "flex", alignItems: "center", gap: 1, color: c.onDark, fontWeight: 700, fontSize: 14 }}>
+                            <CheckCircleOutlineRoundedIcon sx={{ fontSize: 21 }} /> {text.badge}
                         </Box>
-                        <Typography sx={{ fontSize: 12.5, fontWeight: 700, color: brand.color.inkMuted }}>Order number</Typography>
-                        <Typography sx={{ fontFamily: brand.font.mono, fontSize: { xs: 26, md: 32 }, mt: 0.5 }}>{order.OrderNo}</Typography>
-                        <Typography variant="h2" component="h1" sx={{ mt: 2.5 }}>Thank you, {customer.Name.split(" ")[0]}.</Typography>
-                        <Typography sx={{ color: brand.color.inkSoft, mt: 1, maxWidth: 480, mx: "auto" }}>
-                            {upi
-                                ? "Your order is saved. Pay using the details below and we'll start packing as soon as the payment reaches us."
-                                : order.FulfilmentType === "PICKUP"
-                                  ? "We're getting it ready. We'll message you on WhatsApp when it's waiting at the counter."
-                                  : "We're packing it now. You'll get the courier tracking number as soon as it ships."}
-                        </Typography>
-                        <Box sx={{ mt: 2.5, display: "inline-flex", gap: 3, flexWrap: "wrap", justifyContent: "center", fontSize: 14 }}>
-                            <span><Box component="span" sx={{ color: brand.color.inkMuted }}>Total </Box><strong>{rupees(order.GrandTotal)}</strong></span>
-                            <span><Box component="span" sx={{ color: brand.color.inkMuted }}>Payment </Box><strong>{PAYMENT_LABEL[order.PaymentMethod]}</strong></span>
-                            <span><Box component="span" sx={{ color: brand.color.inkMuted }}>{order.FulfilmentType === "PICKUP" ? "Pickup" : "Delivery"} </Box><strong>{order.FulfilmentType === "PICKUP" ? "From the shop" : order.ZoneName}</strong></span>
+                        <Typography variant="h1" sx={{ color: c.white, mt: 1.75, fontWeight: 500 }}>Thank you, {customer.Name.split(" ")[0]}.</Typography>
+                        <Typography sx={{ color: c.accentMist, mt: 1.75, maxWidth: 500, fontSize: 15.5, lineHeight: 1.65 }}>{text.note}</Typography>
+                        <Box sx={{ display: "flex", flexWrap: "wrap", columnGap: { xs: 4, sm: 7 }, rowGap: 2.5, mt: 3.5 }}>
+                            {estimate && (
+                                <Box>
+                                    <Typography sx={{ fontSize: 13, color: c.accentMist }}>Estimated delivery</Typography>
+                                    <Typography sx={{ fontFamily: brand.font.display, fontSize: 24, lineHeight: 1.25, color: c.onDark }}>{estimate}</Typography>
+                                </Box>
+                            )}
+                            <Box>
+                                <Typography sx={{ fontSize: 13, color: c.accentMist }}>Order number</Typography>
+                                <OrderNumber no={order.OrderNo} />
+                            </Box>
+                            <Box>
+                                <Typography sx={{ fontSize: 13, color: c.accentMist }}>{text.total}</Typography>
+                                <Typography sx={{ fontSize: 19, fontWeight: 700, color: c.white }}>{rupees(order.GrandTotal)}</Typography>
+                            </Box>
                         </Box>
                     </Box>
-                </Box>
 
-                {upi && (
-                    <Panel title="Pay now via UPI" sx={{ borderColor: brand.color.amber, borderWidth: 1.5 }}>
-                        <PaymentDetails amount={rupees(order.GrandTotal)} reference={order.OrderNo} />
-                    </Panel>
-                )}
+                    <Box sx={{ px: { xs: 3, sm: 5 }, py: { xs: 3, sm: 3.5 }, display: "grid", gridTemplateColumns: { xs: "minmax(0, 1fr)", sm: "minmax(0, 1.25fr) minmax(0, 1fr)" }, gap: { xs: 3, sm: 5 } }}>
+                        <Box>
+                            <Typography sx={{ ...label, mb: 1.5 }}>You ordered</Typography>
+                            <Box component="ul" sx={{ listStyle: "none", m: 0, p: 0, display: "grid", gap: 1.75 }}>
+                                {order.Items.map((it) => (
+                                    <Box component="li" key={it.ProductId} sx={{ display: "grid", gridTemplateColumns: "48px minmax(0, 1fr)", gap: 1.75, alignItems: "center" }}>
+                                        <BookCover product={it} mini />
+                                        <Box>
+                                            <Typography sx={{ fontWeight: 700, fontSize: 14.5, lineHeight: 1.4 }}>{it.Title}</Typography>
+                                            <Typography sx={label}>Qty {it.Qty}</Typography>
+                                        </Box>
+                                    </Box>
+                                ))}
+                            </Box>
+                        </Box>
+                        <Box>
+                            <Typography sx={{ ...label, mb: 1 }}>{pickup ? "Collect from" : "Delivering to"}</Typography>
+                            <Typography sx={{ fontWeight: 700, fontSize: 14.5 }}>{pickup ? settings["shop.name"] : order.ShipName}</Typography>
+                            <Typography sx={{ fontSize: 14, color: c.inkSoft, overflowWrap: "anywhere", mt: 0.25 }}>
+                                {(pickup ? [settings["shop.addressLine1"], settings["shop.addressLine2"], settings["shop.city"]] : [order.ShipLine1, order.ShipLine2, order.ShipLandmark, order.ShipCity, `${order.ShipState} ${order.ShipPincode}`]).filter(Boolean).join(", ")}
+                            </Typography>
+                            <Typography sx={{ fontSize: 14, color: c.inkSoft, mt: 0.25 }}>{pickup ? settings["shop.hours"] : `+91 ${order.ShipMobile}`}</Typography>
+                        </Box>
+                    </Box>
 
-                <Panel title="What you ordered">
-                    <OrderSummaryLines order={order} />
-                </Panel>
-
-                <Box sx={{ display: "flex", gap: 1.5, justifyContent: "center", flexWrap: "wrap" }}>
-                    <Button component={RouterLink} to={`/account/orders/${order.OrderNo}`} variant="contained" size="large">Track this order</Button>
-                    <Button component={RouterLink} to="/shop" variant="outlined" size="large" sx={{ bgcolor: brand.color.card }}>Keep shopping</Button>
+                    <Box sx={{ px: { xs: 3, sm: 5 }, py: 2.5, borderTop: `1px solid ${c.line}`, display: "flex", gap: 1.5, alignItems: "center", flexWrap: "wrap" }}>
+                        <Button component={RouterLink} to={`/account/orders/${order.OrderNo}`} variant="contained" size="large" sx={{ flex: { xs: "1 1 100%", sm: "none" } }}>Track order</Button>
+                        <Button component={RouterLink} to="/shop" variant="outlined" size="large" sx={{ flex: { xs: "1 1 100%", sm: "none" } }}>Keep shopping</Button>
+                    </Box>
                 </Box>
             </Box>
         </Shell>

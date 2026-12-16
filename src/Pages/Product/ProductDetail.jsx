@@ -60,7 +60,7 @@ function DetailsTable({ product }) {
     );
 }
 
-function DeliveryInfo() {
+function DeliveryInfo({ free }) {
     const { brand } = useTheme();
     return (
         <Box sx={{ border: `1px solid ${brand.color.line}`, borderRadius: `${brand.radius.md}px`, bgcolor: brand.color.card }}>
@@ -74,12 +74,12 @@ function DeliveryInfo() {
             <Box sx={{ display: "flex", gap: 1.5, p: 2 }}>
                 <LocalShippingOutlinedIcon sx={{ color: brand.color.steel }} />
                 <Box sx={{ flex: 1 }}>
-                    <Typography sx={{ fontWeight: 700, fontSize: 14 }}>Home delivery</Typography>
+                    <Typography sx={{ fontWeight: 700, fontSize: 14 }}>{free ? "Home delivery: free on this item" : "Home delivery"}</Typography>
                     <Box component="ul" sx={{ listStyle: "none", p: 0, m: 0, mt: 0.5 }}>
                         {zones.map((z) => (
                             <Box component="li" key={z.Code} sx={{ display: "flex", justifyContent: "space-between", gap: 1, fontSize: 13, color: brand.color.inkSoft, py: 0.3 }}>
                                 <span>{z.Name} · {z.EtaDays} days</span>
-                                <span>{rupees(z.Charge)} <Box component="span" sx={{ color: brand.color.inkMuted }}>(free over {rupees(z.FreeAbove)})</Box></span>
+                                <span>{free ? "Free" : rupees(z.Charge)}</span>
                             </Box>
                         ))}
                     </Box>
@@ -247,7 +247,7 @@ export default function ProductDetail() {
                         )}
 
                         <Box sx={{ mt: 4 }}>
-                            <DeliveryInfo />
+                            <DeliveryInfo free={product.FreeShipping} />
                         </Box>
 
                         {product.Description && (
