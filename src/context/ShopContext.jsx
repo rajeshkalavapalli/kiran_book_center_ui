@@ -35,6 +35,7 @@ const snapshot = (p) => ({
     PricingMode: p.PricingMode,
     DiscountPercent: p.DiscountPercent,
     StockQty: p.StockQty,
+    FreeShipping: p.FreeShipping,
     Image: p.Images?.[0] || null,
 });
 

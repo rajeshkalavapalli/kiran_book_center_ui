@@ -40,7 +40,7 @@ export default function AccountLayout() {
                 </Button>
             </Box>
 
-            <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", md: "220px 1fr" }, gap: { xs: 2.5, md: 5 }, mt: { xs: 2, md: 3.5 } }}>
+            <Box sx={{ display: "grid", gridTemplateColumns: { xs: "minmax(0, 1fr)", md: "220px minmax(0, 1fr)" }, gap: { xs: 2.5, md: 5 }, mt: { xs: 2, md: 3.5 } }}>
                 <Box
                     component="nav"
                     aria-label="Account"

@@ -1,5 +1,5 @@
 // Checkout and orders. Calls the customer API: POST /checkout/quote, POST /orders, GET /orders,
-// GET /orders/:orderNo, POST /orders/:orderNo/cancel, GET /orders/:orderNo/invoice, POST /track.
+// GET /orders/:orderNo, POST /orders/:orderNo/payment-sent, POST /orders/:orderNo/cancel, GET /orders/:orderNo/invoice, POST /track.
 // Prices, stock and delivery charges are always worked out by the API, never by the browser.
 import { get, post } from "../configurations/api-config";
 import { startSession } from "./account";
@@ -33,6 +33,9 @@ export const listOrders = () => get("/orders");
 export const getOrder = (customerId, orderNo) => get(`/orders/${encodeURIComponent(orderNo)}`);
 
 export const cancelOrder = (customerId, orderNo, reason) => post(`/orders/${encodeURIComponent(orderNo)}/cancel`, { reason: reason || null });
+
+// "I've paid" on a UPI order, with the UPI reference if the customer has it. The shop still confirms the payment.
+export const sendOrderPayment = (orderNo, reference) => post(`/orders/${encodeURIComponent(orderNo)}/payment-sent`, { reference: reference || null });
 
 export const getOrderInvoice = (orderNo) => get(`/orders/${encodeURIComponent(orderNo)}/invoice`);
 

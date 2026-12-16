@@ -12,7 +12,11 @@ export const isPincode = (v) => /^[1-9]\d{5}$/.test(String(v || "").trim());
 export const isEmail = (v) => !v || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(v).trim());
 export const isGstin = (v) => !v || /^\d{2}[A-Z]{5}\d{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/.test(String(v).trim().toUpperCase());
 
-export const PAYMENT_LABEL = { COD: "Cash on delivery", UPI_LATER: "Pay later via UPI", RAZORPAY: "Paid online" };
+export const PAYMENT_LABEL = { COD: "Cash on delivery", UPI_LATER: "UPI", RAZORPAY: "Online payment" };
+// An order the customer still has to pay for before we pack it (online, or to the shop's UPI ID).
+// "Sent" = they paid to the UPI ID and said so, and the shop is checking. Online payments are confirmed by themselves.
+export const awaitingPayment = (o) => ["RAZORPAY", "UPI_LATER"].includes(o.PaymentMethod) && o.PaymentStatus === "PENDING" && o.Status !== "CANCELLED";
+export const paymentSent = (o) => o.PaymentMethod === "UPI_LATER" && awaitingPayment(o) && Boolean(o.PaymentSentOn);
 export const PAYMENT_STATUS_LABEL = { PENDING: "Payment pending", PAID: "Paid", REFUNDED: "Refunded" };
 
 // Order steps the customer sees, per fulfilment type.
@@ -64,3 +68,20 @@ export const formatDate = (iso, withTime = false) =>
     iso
         ? new Date(iso).toLocaleString("en-IN", withTime ? { day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit" } : { day: "numeric", month: "short", year: "numeric" })
         : "";
+
+// "17 to 20 Dec": the order day plus the usual days of its delivery zone (admin → Settings → Delivery charges, e.g. "4-7").
+// An estimate only, so empty for pickup, unpaid, cancelled and delivered orders, and when the zone has no days filled in.
+export const deliveryEstimate = (o) => {
+    const days = (String(o.EtaDays || "").match(/\d+/g) || []).map(Number);
+    if (!days.length || o.FulfilmentType !== "DELIVERY" || awaitingPayment(o) || ["CANCELLED", "DELIVERED"].includes(o.Status)) return "";
+    const day = (n) => {
+        const d = new Date(o.PlacedOn);
+        d.setDate(d.getDate() + n);
+        return d;
+    };
+    const short = (d) => d.toLocaleDateString("en-IN", { day: "numeric", month: "short" });
+    const from = day(days[0]);
+    const to = day(days[days.length - 1]);
+    if (short(from) === short(to)) return short(to);
+    return `${from.getMonth() === to.getMonth() ? from.getDate() : short(from)} to ${short(to)}`;
+};

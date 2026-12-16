@@ -9,15 +9,18 @@ import CreditCardRoundedIcon from "@mui/icons-material/CreditCardRounded";
 import { Navigate, Link as RouterLink, useNavigate } from "react-router-dom";
 
 import BookCover from "../../components/BookCover/BookCover";
+import DeliveryTag from "../../components/DeliveryTag/DeliveryTag";
 import { Shell } from "../../components/Common/Common";
 import { AddressFields, Field, FormError, MobileField, PasswordField, emptyAddress } from "../../components/Forms/Forms";
 import { useAuth } from "../../context/AuthContext";
 import { useShop } from "../../context/ShopContext";
 import { getAddresses } from "../../services/account";
+import CheckoutSteps from "./CheckoutSteps";
 import { placeOrder, quote } from "../../services/orders";
 import { rupees } from "../../configurations/format";
-import { isMobile, isPincode } from "../../configurations/shopRules";
+import { awaitingPayment, isMobile, isPincode } from "../../configurations/shopRules";
 import { settings } from "../../services/shopData";
+import { shopUpiId } from "../../configurations/upi";
 
 function Step({ n, title, children, done }) {
     const { brand } = useTheme();
@@ -96,9 +99,14 @@ export default function Checkout() {
     const [addressId, setAddressId] = useState("new");
     const [address, setAddress] = useState(emptyAddress);
     const [saveAddress, setSaveAddress] = useState(true);
-    const [payment, setPayment] = useState("COD");
+    const [pickedPayment, setPayment] = useState("");
+    // Only what the owner has switched on in Settings; UPI also needs the shop's UPI ID.
+    const isOn = (key) => String(settings[key] ?? "true").toLowerCase() === "true";
+    const payments = [settings["payment.razorpayEnabled"] === "true" && "RAZORPAY", isOn("payment.codEnabled") && "COD", isOn("payment.upiLaterEnabled") && shopUpiId() && "UPI_LATER"].filter(Boolean);
+    const payment = payments.includes(pickedPayment) ? pickedPayment : payments[0] || "";
     const [note, setNote] = useState("");
     const [summary, setSummary] = useState(null);
+    const charged = (summary?.items || []).filter((i) => !i.FreeShipping);
     const [error, setError] = useState("");
     const [fieldErrors, setFieldErrors] = useState({});
     const [busy, setBusy] = useState(false);
@@ -193,7 +201,8 @@ export default function Checkout() {
             // A first order creates the account and signs the customer in (placeOrder stores the session).
             if (!customer) refresh();
             clearCart();
-            navigate(`/order-placed/${order.OrderNo}`, { replace: true });
+            // Online or UPI: pay first, then the confirmation page. Cash: straight to the confirmation page.
+            navigate(awaitingPayment(order) ? `/pay/${order.OrderNo}` : `/order-placed/${order.OrderNo}`, { replace: true, state: { openPayment: true } });
         } catch (err) {
             setError(err.message);
             setBusy(false);
@@ -208,6 +217,8 @@ export default function Checkout() {
                 <Typography variant="h2" component="h1">Checkout</Typography>
                 <Link component={RouterLink} to="/cart" sx={{ fontSize: 14 }}>← Back to bag</Link>
             </Box>
+
+            <CheckoutSteps at={0} pay={payment !== "COD"} sx={{ mt: 2.5 }} />
 
             <Box component="form" onSubmit={submit} noValidate sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", md: "1fr 380px" }, gap: { xs: 2, md: 6 }, alignItems: "start", mt: { xs: 3, md: 4 } }}>
                 <Box sx={{ minWidth: 0 }}>
@@ -270,9 +281,9 @@ export default function Checkout() {
 
                     <Step n={3} title="Payment">
                         <Box sx={{ display: "grid", gap: 1.25 }}>
-                            <Choice selected={payment === "COD"} onSelect={() => setPayment("COD")} icon={<PaymentsOutlinedIcon />} title={fulfilment === "PICKUP" ? "Pay at the shop" : "Cash on delivery"} body={fulfilment === "PICKUP" ? "Cash or UPI at the counter when you collect." : "Pay the courier in cash when the parcel arrives."} />
-                            <Choice selected={payment === "UPI_LATER"} onSelect={() => setPayment("UPI_LATER")} icon={<QrCode2RoundedIcon />} title="Pay via UPI after ordering" body="We'll show the shop's UPI ID and QR code on the next page. We pack once the payment reaches us." />
-                            <Choice selected={false} onSelect={() => {}} disabled icon={<CreditCardRoundedIcon />} title="Pay online (UPI, cards)" body="Coming soon" />
+                            {payments.includes("RAZORPAY") && <Choice selected={payment === "RAZORPAY"} onSelect={() => setPayment("RAZORPAY")} icon={<CreditCardRoundedIcon />} title="Pay online" body="UPI (GPay, PhonePe, Paytm), cards or net banking. Confirmed at once." />}
+                            {payments.includes("COD") && <Choice selected={payment === "COD"} onSelect={() => setPayment("COD")} icon={<PaymentsOutlinedIcon />} title={fulfilment === "PICKUP" ? "Pay at the shop" : "Cash on delivery"} body={fulfilment === "PICKUP" ? "Cash or UPI at the counter when you collect." : "Pay the courier in cash when the parcel arrives."} />}
+                            {payments.includes("UPI_LATER") && <Choice selected={payment === "UPI_LATER"} onSelect={() => setPayment("UPI_LATER")} icon={<QrCode2RoundedIcon />} title={payments.includes("RAZORPAY") ? "Pay to the shop's UPI ID" : "Pay by UPI"} body="Scan a QR code on the next page with GPay, PhonePe, Paytm or any UPI app. The amount is filled in." />}
                         </Box>
                         <Box sx={{ mt: 3 }}>
                             <Field label="Note for the shop (optional)" name="note" multiline minRows={2} value={note} onChange={(e) => setNote(e.target.value)} placeholder="E.g. call before delivery, or a preferred edition" />
@@ -292,6 +303,7 @@ export default function Checkout() {
                                     <Box sx={{ minWidth: 0 }}>
                                         <Typography sx={{ fontSize: 13, fontWeight: 600, lineHeight: 1.3, display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" }}>{l.Title}</Typography>
                                         <Typography sx={{ fontSize: 12, color: brand.color.inkMuted }}>Qty {l.Qty}</Typography>
+                                        {fulfilment === "DELIVERY" && <DeliveryTag free={summary?.items?.find((i) => i.ProductId.toLowerCase() === l.ProductId.toLowerCase())?.FreeShipping} />}
                                     </Box>
                                     <Typography sx={{ fontSize: 13.5, fontWeight: 600 }}>{rupees(l.SellingPrice * l.Qty)}</Typography>
                                 </Box>
@@ -304,8 +316,10 @@ export default function Checkout() {
                                 <span>{fulfilment === "PICKUP" ? "Pickup" : "Delivery"}</span>
                                 <span>{fulfilment === "PICKUP" ? "Free" : summary?.needsAddress ? "Enter pincode" : summary ? (summary.ShippingCharge ? rupees(summary.ShippingCharge) : "Free") : "…"}</span>
                             </Box>
-                            {fulfilment === "DELIVERY" && summary?.zone?.FreeAbove && summary.ShippingCharge > 0 && (
-                                <Typography sx={{ fontSize: 12, color: brand.color.inkMuted }}>Add {rupees(summary.zone.FreeAbove - summary.Subtotal)} more for free delivery.</Typography>
+                            {fulfilment === "DELIVERY" && summary?.ShippingCharge > 0 && (
+                                <Typography sx={{ fontSize: 12.5, color: brand.color.inkMuted, lineHeight: 1.5 }}>
+                                    {charged.length === summary.items.length ? "Charged once for the whole order." : `Charged once, for the ${charged.length === 1 ? "item" : `${charged.length} items`} marked "Delivery charged". Your other items ship free.`}
+                                </Typography>
                             )}
                             <Box sx={{ ...row, mt: 1, pt: 1.5, borderTop: `1px solid ${brand.color.line}`, fontSize: 18, fontWeight: 700 }}>
                                 <span>To pay</span>
@@ -316,7 +330,7 @@ export default function Checkout() {
                             <FormError message={error} />
                         </Box>
                         <Button type="submit" fullWidth variant="contained" size="large" disabled={busy || !summary} sx={{ mt: 2 }}>
-                            {busy ? "Placing order…" : "Place order"}
+                            {busy ? "Placing order…" : payment !== "COD" ? "Continue to payment" : "Place order"}
                         </Button>
                         <Typography sx={{ fontSize: 12, color: brand.color.inkMuted, textAlign: "center", mt: 1.5 }}>
                             By placing the order you agree to our <Link component={RouterLink} to="/policies/terms">terms</Link> and <Link component={RouterLink} to="/policies/cancellation">cancellation policy</Link>.

@@ -7,6 +7,8 @@ import ContentCopyRoundedIcon from "@mui/icons-material/ContentCopyRounded";
 
 import { INDIAN_STATES } from "../../configurations/shopRules";
 import { settings } from "../../services/shopData";
+import { shopUpiId } from "../../configurations/upi";
+import UpiQr from "../UpiQr/UpiQr";
 
 // Text field with the label above it (easier to read on phones than floating labels).
 // Pass `custom` to place your own control under the label instead of a TextField.
@@ -113,12 +115,13 @@ export function FormError({ message }) {
 }
 
 // Shop's UPI and bank details, shown after a "Pay later via UPI" order and on accepted quotes.
-// Values come from ShopSettings (payment.*). The UPI ID and QR appear once the owner adds them.
-export function PaymentDetails({ amount, reference }) {
+// Values come from ShopSettings (payment.*). The UPI ID and its QR code appear once the owner has saved a real one.
+// total = the amount as a number, put inside the QR code.
+export function PaymentDetails({ amount, total, reference }) {
     const { brand } = useTheme();
     const [copied, setCopied] = useState("");
-    const upi = settings["payment.upiId"];
-    const account = settings["payment.bankAccount"];
+    const upi = shopUpiId();
+    const account = /PLACEHOLDER/i.test(settings["payment.bankAccount"] || "PLACEHOLDER") ? "" : settings["payment.bankAccount"]; // shown once the owner has filled it in
     const copy = async (text, key) => {
         try {
             await navigator.clipboard.writeText(text);
@@ -130,14 +133,9 @@ export function PaymentDetails({ amount, reference }) {
     };
     const row = { display: "flex", justifyContent: "space-between", gap: 2, py: 1, borderBottom: `1px dashed ${brand.color.line}`, fontSize: 14 };
     return (
-        <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", sm: upi ? "150px 1fr" : "1fr" }, gap: 3, alignItems: "start" }}>
-            {/* UPI QR: shown once the owner uploads it in admin Settings */}
-            {upi && (
-                <Box sx={{ width: { xs: 150, sm: "100%" }, mx: { xs: "auto", sm: 0 }, aspectRatio: "1", border: `1.5px dashed ${brand.color.lineStrong}`, borderRadius: `${brand.radius.sm}px`, display: "grid", placeItems: "center", textAlign: "center", bgcolor: brand.color.card, p: 1.5 }}>
-                    <Typography sx={{ fontSize: 12, color: brand.color.inkMuted, lineHeight: 1.4 }}>Shop UPI QR</Typography>
-                </Box>
-            )}
-            <Box>
+        <Box sx={{ display: "grid", gridTemplateColumns: { xs: "minmax(0, 1fr)", sm: upi ? "210px minmax(0, 1fr)" : "minmax(0, 1fr)" }, gap: 3, alignItems: "start" }}>
+            {upi && <UpiQr amount={total} note={reference} />}
+            <Box sx={{ minWidth: 0 }}>
                 {amount != null && (
                     <Box sx={{ ...row, fontWeight: 700, fontSize: 16 }}>
                         <span>Amount to pay</span>
@@ -156,6 +154,7 @@ export function PaymentDetails({ amount, reference }) {
                         </Box>
                     </Box>
                 )}
+                {account && <>
                 <Box sx={row}>
                     <span>Bank</span>
                     <span>{settings["payment.bankName"]}</span>
@@ -178,15 +177,13 @@ export function PaymentDetails({ amount, reference }) {
                     <span>IFSC</span>
                     <Box component="span" sx={{ fontFamily: brand.font.mono, fontSize: 13 }}>{settings["payment.bankIfsc"]}</Box>
                 </Box>
+                </>}
                 {reference && (
                     <Box sx={row}>
                         <span>Write in the payment note</span>
                         <Box component="span" sx={{ fontFamily: brand.font.mono, fontSize: 13 }}>{reference}</Box>
                     </Box>
                 )}
-                <Typography variant="body2" sx={{ color: brand.color.inkMuted, mt: 1.5 }}>
-                    After paying, send the payment screenshot on WhatsApp to {settings["shop.phone2"] || settings["shop.phone"]}. We'll confirm as soon as it reaches us.
-                </Typography>
             </Box>
         </Box>
     );

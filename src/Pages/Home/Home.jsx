@@ -1,10 +1,9 @@
 import { Fragment, useEffect, useMemo, useRef, useState } from "react";
-import { Box, Button, IconButton, InputBase, Skeleton, Typography } from "@mui/material";
+import { Box, Button, IconButton, Skeleton, Typography } from "@mui/material";
 import { alpha, useTheme } from "@mui/material/styles";
 import ArrowForwardRoundedIcon from "@mui/icons-material/ArrowForwardRounded";
 import ChevronLeftRoundedIcon from "@mui/icons-material/ChevronLeftRounded";
 import ChevronRightRoundedIcon from "@mui/icons-material/ChevronRightRounded";
-import SearchRoundedIcon from "@mui/icons-material/SearchRounded";
 import EmojiEventsOutlinedIcon from "@mui/icons-material/EmojiEventsOutlined";
 import SchoolOutlinedIcon from "@mui/icons-material/SchoolOutlined";
 import AccountBalanceOutlinedIcon from "@mui/icons-material/AccountBalanceOutlined";
@@ -22,11 +21,12 @@ import CallOutlinedIcon from "@mui/icons-material/CallOutlined";
 import WhatsAppIcon from "@mui/icons-material/WhatsApp";
 import DirectionsOutlinedIcon from "@mui/icons-material/DirectionsOutlined";
 import CheckRoundedIcon from "@mui/icons-material/CheckRounded";
-import { Link as RouterLink, useNavigate } from "react-router-dom";
+import { Link as RouterLink } from "react-router-dom";
 
 import BookCover from "../../components/BookCover/BookCover";
 import ProductCard from "../../components/ProductCard/ProductCard";
 import PriceTag, { NetBadge, OffBadge } from "../../components/PriceTag/PriceTag";
+import SearchBar from "../../components/SearchBar/SearchBar";
 import { Shell } from "../../components/Common/Common";
 import { getHome, getProducts, getSettings, topCategories } from "../../services/catalogue";
 import { useContentRefresh, useContentVersions } from "../../context/ContentVersionContext";
@@ -116,8 +116,6 @@ const HERO_LAYOUT = {
 function Hero({ data }) {
     const { brand } = useTheme();
     const c = brand.color;
-    const navigate = useNavigate();
-    const [q, setQ] = useState("");
     const stageRef = useRef(null);
 
     // Covers drift a little as the page scrolls (CSS variable, no re-render).
@@ -154,14 +152,9 @@ function Hero({ data }) {
         ["Notebooks", "/shop?category=notebooks"],
         ["School kits", "/shop?category=school-kits"],
     ];
-    const search = (e) => {
-        e.preventDefault();
-        const term = q.trim();
-        navigate(term ? `/shop?q=${encodeURIComponent(term)}` : "/shop");
-    };
 
     return (
-        <Box component="section" sx={{ position: "relative", overflow: "hidden", borderBottom: `1px solid ${c.line}` }}>
+        <Box component="section" sx={{ position: "relative", overflow: "hidden", borderBottom: `1px solid ${c.line}`, "&:has([role=listbox])": { overflowX: "clip", overflowY: "visible", zIndex: 5 } /* the search suggestions may hang below the banner */ }}>
             <Box aria-hidden sx={{ position: "absolute", inset: 0, pointerEvents: "none", background: `radial-gradient(900px 520px at 85% 10%, ${alpha(c.accent, 0.1)}, transparent 65%), radial-gradient(700px 480px at 0% 100%, ${alpha(c.accent, 0.06)}, transparent 70%)` }} />
             <Box
                 aria-hidden
@@ -193,32 +186,7 @@ function Hero({ data }) {
                     </Reveal>
 
                     <Reveal delay={120}>
-                        <Box
-                            component="form"
-                            onSubmit={search}
-                            role="search"
-                            sx={{
-                                mt: 4,
-                                maxWidth: 560,
-                                display: "flex",
-                                alignItems: "center",
-                                gap: 1,
-                                p: 0.75,
-                                pl: 2,
-                                bgcolor: c.white,
-                                border: `1px solid ${c.line}`,
-                                borderRadius: `${brand.radius.md}px`,
-                                boxShadow: brand.shadow.card,
-                                transition: `border-color ${brand.motion.fast}, box-shadow ${brand.motion.fast}`,
-                                "&:focus-within": { borderColor: c.accent, boxShadow: `0 0 0 4px ${alpha(c.accent, 0.12)}, ${brand.shadow.card}` },
-                            }}
-                        >
-                            <SearchRoundedIcon sx={{ color: c.inkFaint }} />
-                            <InputBase value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search by title, author, ISBN or class" inputProps={{ "aria-label": "Search the catalogue" }} sx={{ flex: 1, fontSize: 15.5 }} />
-                            <Button type="submit" variant="contained" sx={{ minHeight: 44, px: { xs: 2, sm: 3 } }}>
-                                Search
-                            </Button>
-                        </Box>
+                        <SearchBar large placeholder="Search by title, author, ISBN or class" label="Search the catalogue" sx={{ mt: 4, maxWidth: 560 }} />
                         <Box sx={{ mt: 2, display: "flex", flexWrap: "wrap", gap: 1 }}>
                             {chips.map(([label, to]) => (
                                 <Box
@@ -639,7 +607,7 @@ function PricingNote() {
                         <Typography variant="h3" sx={{ mt: 1 }}>What you see is what you pay.</Typography>
                     </Box>
                     <Box sx={{ display: "flex", gap: 2, alignItems: "flex-start" }}>
-                        <Box sx={{ pt: 0.25 }}><OffBadge percent={15} size="lg" /></Box>
+                        {/* <Box sx={{ pt: 0.25 }}><OffBadge percent={15} size="lg" /></Box> */}
                         <Typography variant="body2" sx={{ color: c.inkSoft }}><strong>Discounted titles.</strong> Most guides and general books are sold below the printed MRP, and the saving is shown on every item.</Typography>
                     </Box>
                     <Box sx={{ display: "flex", gap: 2, alignItems: "flex-start" }}>

@@ -3,22 +3,26 @@ import { Box, Button, IconButton, Link, TextField, Typography } from "@mui/mater
 import { useTheme } from "@mui/material/styles";
 import CheckRoundedIcon from "@mui/icons-material/CheckRounded";
 import ContentCopyRoundedIcon from "@mui/icons-material/ContentCopyRounded";
+import CreditCardRoundedIcon from "@mui/icons-material/CreditCardRounded";
 import QrCode2RoundedIcon from "@mui/icons-material/QrCode2Rounded";
 import AccountBalanceOutlinedIcon from "@mui/icons-material/AccountBalanceOutlined";
 import StorefrontOutlinedIcon from "@mui/icons-material/StorefrontOutlined";
 import HourglassTopRoundedIcon from "@mui/icons-material/HourglassTopRounded";
 import LockOutlinedIcon from "@mui/icons-material/LockOutlined";
 
+import UpiQr from "../../components/UpiQr/UpiQr";
 import { settings } from "../../services/shopData";
+import { upiPayLink } from "../../configurations/upi";
 import { rupees } from "../../configurations/format";
 import { formatDate } from "../../configurations/shopRules";
 
 // Paying for an accepted quote: choose how → pay → tell the shop → the shop confirms.
-// The options come from the API (req.PayOptions): UPI and bank only when the shop has filled in those details
+// The options come from the API (req.PayOptions): ONLINE (Razorpay, confirmed by itself) when it is switched on, UPI and bank only when the shop has filled in those details
 // in admin Settings, "Pay at the shop" only for pickup. The payment details themselves come from the shop's settings.
 
 const OPTIONS = {
-    UPI: { icon: QrCode2RoundedIcon, title: "UPI", tag: "Fastest", body: "GPay, PhonePe, Paytm or any UPI app. Pay to the shop's UPI ID." },
+    ONLINE: { icon: CreditCardRoundedIcon, title: "Pay online", tag: "Fastest", body: "UPI (GPay, PhonePe, Paytm), cards or net banking. Confirmed at once." },
+    UPI: { icon: QrCode2RoundedIcon, title: "UPI", body: "GPay, PhonePe, Paytm or any UPI app. Scan the QR code; the amount is filled in." },
     BANK: { icon: AccountBalanceOutlinedIcon, title: "Bank transfer", body: "NEFT, IMPS or RTGS to the shop's account. Good for school and college payments." },
     SHOP: { icon: StorefrontOutlinedIcon, title: "Pay at the shop", body: "Cash or UPI at the counter when you collect your books." },
 };
@@ -75,7 +79,7 @@ function DetailRow({ label, value, mono, copy, big }) {
     );
 }
 
-export default function QuotePayment({ req, busy, onChoose, onSent }) {
+export default function QuotePayment({ req, busy, onChoose, onOnline, onSent }) {
     const { brand } = useTheme();
     const [changing, setChanging] = useState(false);
     const [picked, setPicked] = useState(req.PayMethod || req.PayOptions?.[0] || "");
@@ -90,6 +94,10 @@ export default function QuotePayment({ req, busy, onChoose, onSent }) {
     const shopPhone = settings["shop.phone2"] || settings["shop.phone"];
 
     const choose = async () => {
+        if (picked === "ONLINE") {
+            await onOnline();
+            return;
+        }
         await onChoose(picked);
         setChanging(false);
     };
@@ -151,7 +159,7 @@ export default function QuotePayment({ req, busy, onChoose, onSent }) {
                                 </Box>
                                 <Box sx={{ minWidth: 0 }}>
                                     <Typography sx={{ fontWeight: 700, fontSize: 15 }}>
-                                        {o.title}
+                                        {key === "UPI" && options.includes("ONLINE") ? "Pay to the shop's UPI ID" : o.title}
                                         {o.tag && <Box component="span" sx={{ ml: 1, px: 1, py: 0.2, borderRadius: 999, fontSize: 11, fontWeight: 800, color: brand.color.success, bgcolor: brand.color.successMist, verticalAlign: 2 }}>{o.tag}</Box>}
                                     </Typography>
                                     <Typography sx={{ fontSize: 12.5, color: brand.color.inkMuted, mt: 0.25 }}>{o.body}</Typography>
@@ -167,38 +175,41 @@ export default function QuotePayment({ req, busy, onChoose, onSent }) {
                     </Typography>
                     <Box sx={{ display: "flex", gap: 1 }}>
                         {changing && <Button variant="outlined" disabled={busy} onClick={() => setChanging(false)}>Back</Button>}
-                        <Button variant="contained" disabled={busy || !picked} onClick={choose}>{picked === "SHOP" ? "Confirm" : "Continue to pay"}</Button>
+                        <Button variant="contained" disabled={busy || !picked} onClick={choose}>{busy && picked === "ONLINE" ? "Waiting for your payment…" : picked === "SHOP" ? "Confirm" : "Continue to pay"}</Button>
                     </Box>
                 </Box>
             </>
         );
     } else if (view === "pay") {
         const upi = req.PayMethod === "UPI";
-        const upiLink = upi ? `upi://pay?pa=${encodeURIComponent(settings["payment.upiId"] || "")}&pn=${encodeURIComponent(settings["payment.upiName"] || settings["shop.name"] || "")}&am=${Number(req.QuoteTotal).toFixed(2)}&cu=INR&tn=${encodeURIComponent(req.RequestNo)}` : null;
+        const upiLink = upi ? upiPayLink({ amount: req.QuoteTotal, note: req.RequestNo }) : "";
         main = (
             <>
                 <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 1, flexWrap: "wrap" }}>
                     <Typography variant="h3" component="h3" sx={{ fontSize: 24 }}>Pay {amount} by {upi ? "UPI" : "bank transfer"}</Typography>
                     {changeLink}
                 </Box>
-                <Box sx={{ mt: 1.5 }}>
-                    <DetailRow label="Amount" value={amount} big />
-                    {upi ? (
-                        <>
-                            <DetailRow label="UPI ID" value={settings["payment.upiId"]} mono copy />
-                            {settings["payment.upiName"] && <DetailRow label="Pay to" value={settings["payment.upiName"]} />}
-                        </>
-                    ) : (
-                        <>
-                            <DetailRow label="Bank" value={settings["payment.bankName"]} />
-                            <DetailRow label="Account name" value={settings["payment.bankHolder"]} />
-                            <DetailRow label="Account number" value={settings["payment.bankAccount"]} mono copy />
-                            <DetailRow label="IFSC" value={settings["payment.bankIfsc"]} mono copy />
-                        </>
-                    )}
-                    <DetailRow label="Add this in the payment note" value={req.RequestNo} mono copy />
+                <Box sx={{ mt: 2, display: "grid", gridTemplateColumns: { xs: "minmax(0, 1fr)", sm: upiLink ? "210px minmax(0, 1fr)" : "minmax(0, 1fr)" }, gap: { xs: 2, sm: 3 }, alignItems: "center" }}>
+                    {upiLink && <UpiQr amount={req.QuoteTotal} note={req.RequestNo} />}
+                    <Box sx={{ minWidth: 0 }}>
+                        <DetailRow label="Amount" value={amount} big />
+                        {upi ? (
+                            <>
+                                <DetailRow label="UPI ID" value={settings["payment.upiId"]} mono copy />
+                                {settings["payment.upiName"] && <DetailRow label="Pay to" value={settings["payment.upiName"]} />}
+                            </>
+                        ) : (
+                            <>
+                                <DetailRow label="Bank" value={settings["payment.bankName"]} />
+                                <DetailRow label="Account name" value={settings["payment.bankHolder"]} />
+                                <DetailRow label="Account number" value={settings["payment.bankAccount"]} mono copy />
+                                <DetailRow label="IFSC" value={settings["payment.bankIfsc"]} mono copy />
+                            </>
+                        )}
+                        <DetailRow label="Add this in the payment note" value={req.RequestNo} mono copy />
+    </Box>
                 </Box>
-                {upi && (
+                {upiLink && (
                     <Button component="a" href={upiLink} variant="outlined" startIcon={<QrCode2RoundedIcon />} sx={{ mt: 2, display: { xs: "inline-flex", md: "none" } }}>
                         Open a UPI app
                     </Button>
@@ -258,7 +269,7 @@ export default function QuotePayment({ req, busy, onChoose, onSent }) {
     }
 
     return (
-        <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", lg: "minmax(0, 1.5fr) minmax(0, 1fr)" }, gap: 2.5, alignItems: "start" }}>
+        <Box sx={{ display: "grid", gridTemplateColumns: { xs: "minmax(0, 1fr)", lg: "minmax(0, 1.5fr) minmax(0, 1fr)" }, gap: 2.5, alignItems: "start" }}>
             <Box sx={{ ...card, p: { xs: 2.25, sm: 3 } }}>
                 <Steps at={step} />
                 {main}

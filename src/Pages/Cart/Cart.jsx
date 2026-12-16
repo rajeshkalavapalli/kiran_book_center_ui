@@ -7,6 +7,7 @@ import { Link as RouterLink, useNavigate } from "react-router-dom";
 
 import BookCover from "../../components/BookCover/BookCover";
 import { NetBadge } from "../../components/PriceTag/PriceTag";
+import DeliveryTag from "../../components/DeliveryTag/DeliveryTag";
 import { QtyStepper, Shell } from "../../components/Common/Common";
 import { useShop } from "../../context/ShopContext";
 import { rupees } from "../../configurations/format";
@@ -24,12 +25,13 @@ function CartLine({ line }) {
                 <Typography component={RouterLink} to={`/book/${line.Slug}`} sx={{ fontFamily: brand.font.display, fontWeight: 600, fontSize: 16, lineHeight: 1.3, color: brand.color.ink, textDecoration: "none", "&:hover": { color: brand.color.steel } }}>
                     {line.Title}
                 </Typography>
-                {(line.Author || line.Publisher) && <Typography variant="body2" sx={{ color: brand.color.inkMuted, mt: 0.25 }}>{line.Author || line.Publisher}</Typography>}
+                {(line.Author || line.Publisher) && <Typography variant="body2" sx={{ color: brand.color.inkMuted, mt: 0.25 }}>{[line.Author, line.Publisher].filter(Boolean).join(" · ")}</Typography>}
                 <Box sx={{ mt: 1, display: "flex", alignItems: "center", gap: 1, flexWrap: "wrap", fontSize: 13.5 }}>
                     <Box component="span" sx={{ fontWeight: 600 }}>{rupees(line.SellingPrice)}</Box>
                     {line.PricingMode === "NET" ? <NetBadge /> : line.Mrp > line.SellingPrice && <Box component="span" sx={{ color: brand.color.inkFaint, textDecoration: "line-through" }}>{rupees(line.Mrp)}</Box>}
                     <Box component="span" sx={{ color: brand.color.inkFaint }}>each</Box>
                 </Box>
+                <DeliveryTag free={line.FreeShipping} sx={{ mt: 0.75 }} />
                 <Box sx={{ mt: 1.5, display: "flex", alignItems: "center", gap: 1.5 }}>
                     <QtyStepper value={line.Qty} onChange={(q) => setQty(line.ProductId, q)} max={max} size="sm" label={`Quantity of ${line.Title}`} />
                     <Tooltip title="Remove">
@@ -49,7 +51,8 @@ function CartLine({ line }) {
 function Receipt() {
     const { brand } = useTheme();
     const navigate = useNavigate();
-    const { totals } = useShop();
+    const { cart, totals } = useShop();
+    const allFree = cart.every((l) => l.FreeShipping);
     const row = { display: "flex", justifyContent: "space-between", gap: 2, py: 0.75, fontSize: 14.5 };
     return (
         <Box sx={{ position: { md: "sticky" }, top: { md: 140 } }}>
@@ -74,7 +77,7 @@ function Receipt() {
                         )}
                         <Box sx={{ ...row, color: brand.color.inkMuted }}>
                             <span>Delivery</span>
-                            <span>At checkout</span>
+                            <span>{allFree ? "Free" : "At checkout"}</span>
                         </Box>
                         <Box sx={{ ...row, mt: 1, pt: 1.5, borderTop: `1px solid ${brand.color.line}`, fontSize: 18, fontWeight: 700 }}>
                             <span>Subtotal</span>

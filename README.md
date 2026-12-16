@@ -1,5 +1,58 @@
 # kiran book center ui
 
+# V0.1.25
+- Opening the site: if the shop server is slow to answer (for example a sleeping database waking up), it shows "Opening the shop…" and keeps trying for about a minute instead of the "short break" page at once
+
+# V0.1.24
+- Request page: the progress is one line across the page in the same maroon panel as orders, with the quote total and the Accept quote / No thanks buttons inside it
+- Quotes: the MRP is shown plainly, without a line through it, and the "You save" box is removed
+
+# V0.1.23
+- Search bar: matching products appear while typing, from the first letter (title, author, publisher, class or ISBN), with photo and price; arrow keys and Enter work
+- Delivery: each product shows Free shipping or Delivery charged in the bag and at checkout, which also says which product the charge is for. The charge is added once per order; "free above an amount" is gone
+- Author and publisher are shown together, so the same title from two publishers can be told apart
+- Quotes show the MRP, the discount and how much the customer saves
+- Needs customer API V0.1.16 and database script 12
+
+# V0.1.22
+- Receipt: the "Prices include GST" line and the "GST included" note under each item are removed; it now says it is system-generated and needs no signature
+
+# V0.1.21
+- New order page: a maroon and gold status panel with a headline for each step, the delivery estimate, the courier details once shipped, and the steps in one horizontal line with icons and times
+- Items now sit below the status at full width, with the savings and the total
+- Removed from the order page: the Receipt button (it stays in My orders), the delivery and payment box, and the delivery zone note. Cancel order is now a small link below the items
+- The public Track an order page uses the same status panel
+- Order confirmation has the same maroon and gold look; the "Ask about this order" link is removed
+
+# V0.1.20
+- Order confirmation is simpler: thank you, estimated delivery, order number, total, what was ordered and where it goes, with Track order. The progress line and receipt are no longer on it
+- Estimated delivery comes from the order day and the delivery days in Settings; also shown on the order page until it is delivered
+- New receipt page for each order, opened from My orders or the order page, to print or save as PDF. It becomes the GST tax invoice once the shop has issued it
+- Needs customer API V0.1.15
+
+# V0.1.19
+- New order confirmation page: dark header with the order number and total, progress line, items with the delivery or pickup address, receipt, and WhatsApp help for that order
+- Its wording follows the order: paid online, payment being checked, cash on delivery or pay at the shop
+- Needs customer API V0.1.14
+
+# V0.1.18
+- Online payment with Razorpay (UPI, cards, net banking) at checkout and on accepted quotes. The confirmation page opens only after the payment is confirmed; otherwise the customer sees "Payment not completed" and can try again
+- An unpaid online order shows until when its items are held, with a Pay now button in My orders
+- Online payment shows only when it is switched on in admin Settings and the keys are set in the customer API
+- Needs customer API V0.1.13
+
+# V0.1.17
+- Ordering is now three pages: Checkout → Payment → Confirmation. UPI orders open a payment page with the QR code first; the thank-you page comes after the customer taps "I've paid"
+- Cash orders go straight from checkout to the confirmation page
+- My orders: an unpaid UPI order has a Pay now button, and shows "The shop is checking your payment" after the customer has paid
+- Bank details are shown only once the owner has filled them in
+- Needs customer API V0.1.12
+
+# V0.1.16
+- UPI QR code on accepted quotes and on orders paid by UPI: made from the shop's UPI ID in Settings, with the amount and the request or order number filled in (new package: qrcode.react)
+- Checkout shows only the payment options switched on in Settings, and UPI only once a real UPI ID is saved
+- Phones: order and request pages no longer run off the right edge of the screen
+
 # V0.1.14
 - Live updates for signed-in customers: every 30 seconds (and on returning to the tab) the site checks for changes to their orders and requests
 - When the shop quotes, confirms a payment, ships or marks ready, My orders, Requests, the open order or request page and the quote strip update without a reload; anything being typed stays

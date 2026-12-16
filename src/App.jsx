@@ -7,9 +7,11 @@ import Shop from "./Pages/Shop/Shop";
 import ProductDetail from "./Pages/Product/ProductDetail";
 import Cart from "./Pages/Cart/Cart";
 import Checkout from "./Pages/Checkout/Checkout";
+import OrderPayment from "./Pages/Checkout/OrderPayment";
 import OrderPlaced from "./Pages/Checkout/OrderPlaced";
 import SignIn from "./Pages/Account/SignIn";
 import AccountLayout from "./Pages/Account/AccountLayout";
+import Receipt from "./Pages/Account/Receipt";
 import { OrderDetail, OrdersList } from "./Pages/Account/Orders";
 import { RequestDetail, RequestsList } from "./Pages/Account/Requests";
 import Profile from "./Pages/Account/Profile";
@@ -23,12 +25,15 @@ function App() {
     return (
         <BrowserRouter>
             <Routes>
+                {/* Outside the site layout: a plain sheet to print or save */}
+                <Route path="/account/orders/:orderNo/receipt" element={<RequireCustomer><Receipt /></RequireCustomer>} />
                 <Route element={<SiteLayout />}>
                     <Route path="/" element={<Home />} />
                     <Route path="/shop" element={<Shop />} />
                     <Route path="/book/:slug" element={<ProductDetail />} />
                     <Route path="/cart" element={<Cart />} />
                     <Route path="/checkout" element={<Checkout />} />
+                    <Route path="/pay/:orderNo" element={<RequireCustomer><OrderPayment /></RequireCustomer>} />
                     <Route path="/order-placed/:orderNo" element={<RequireCustomer><OrderPlaced /></RequireCustomer>} />
 
                     <Route path="/login" element={<SignIn />} />
