@@ -286,9 +286,16 @@ function Footer() {
                 </Box>
             </Shell>
             <Divider sx={{ borderColor: "rgba(255,255,255,0.1)" }} />
-            <Shell sx={{ py: 2.5, display: "flex", flexWrap: "wrap", gap: 2, justifyContent: "space-between", fontSize: 12.5, color: "rgba(255,255,255,0.5)" }}>
+            {/* copyright on the left, the designer credit in the middle, policies on the right (stacked on a phone) */}
+            <Shell sx={{ py: 2.5, display: "grid", gridTemplateColumns: { xs: "1fr", md: "1fr auto 1fr" }, alignItems: "center", gap: { xs: 1.25, md: 3 }, fontSize: 12.5, color: "rgba(255,255,255,0.5)" }}>
                 <Box>© {new Date().getFullYear()} Kiran Book Center. All prices include GST.</Box>
-                <Box sx={{ display: "flex", gap: 2.5 }}>
+                <Box sx={{ textAlign: "center", whiteSpace: "nowrap" }}>
+                    Designed by{" "}
+                    <Box component="a" href="https://cinderwings.com/" target="_blank" rel="noopener" sx={{ color: "rgba(255,255,255,0.78)", fontWeight: 600, textDecoration: "underline", textUnderlineOffset: 3, textDecorationColor: "rgba(255,255,255,0.3)", "&:hover": { color: brand.color.onDark, textDecorationColor: "currentColor" } }}>
+                        Cinderwings
+                    </Box>
+                </Box>
+                <Box sx={{ display: "flex", gap: 2.5, justifySelf: { md: "end" }, mr: { md: 7 } /* clear of the WhatsApp button */ }}>
                     <Box component={RouterLink} to="/policies/privacy" sx={{ ...fl, fontSize: 12.5 }}>Privacy</Box>
                     <Box component={RouterLink} to="/policies/terms" sx={{ ...fl, fontSize: 12.5 }}>Terms</Box>
                 </Box>

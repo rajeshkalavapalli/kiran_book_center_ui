@@ -1,5 +1,10 @@
 # kiran book center ui
 
+# V0.1.26
+- Shipping page, damaged or missing items: we replace them (refund only if we can't), with a link to Cancellation & refunds
+- Cancellation & refunds page: no returns for change of mind; damaged, misprinted or wrong books are replaced (48 hours, unboxing video or photos); refunds only for cancelled orders, items we can't supply, or books we can't replace
+- Footer: "Designed by Cinderwings" after the copyright line, linking to https://cinderwings.com/ (opens in a new tab)
+
 # V0.1.25
 - Opening the site: if the shop server is slow to answer (for example a sleeping database waking up), it shows "Opening the shop…" and keeps trying for about a minute instead of the "short break" page at once
 
