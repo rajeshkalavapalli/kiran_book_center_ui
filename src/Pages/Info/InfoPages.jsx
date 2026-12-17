@@ -94,7 +94,7 @@ const POLICIES = {
                 <h3>Tracking</h3>
                 <p>Once your parcel ships, the courier name and tracking number appear on your order page, and we share them on WhatsApp.</p>
                 <h3>Damaged or missing items</h3>
-                <p>If a parcel arrives damaged or an item is missing, please message us within 48 hours of delivery with a photo of the parcel and the items. We'll replace or refund the affected items.</p>
+                <p>If a parcel arrives damaged or an item is missing, please message us within 48 hours of delivery with an unboxing video or clear photos of the parcel and the items. We'll replace the affected items, or refund them if we can't. See <Link component={NavLink} to="/policies/cancellation">Cancellation &amp; refunds</Link> for how replacements work.</p>
             </>
         ),
     },
@@ -104,10 +104,19 @@ const POLICIES = {
             <>
                 <h3>Cancelling an order</h3>
                 <p>You can cancel an order yourself from your account until it is packed. After that, please call or WhatsApp us and we'll do our best to help.</p>
+                <h3>No returns for change of mind</h3>
+                <p>Once an order is delivered or collected, books and stationery can't be returned or exchanged because you changed your mind or ordered the wrong title.</p>
+                <h3>Damaged, misprinted or wrong items: we replace them</h3>
+                <p>If a book arrives damaged, has printing faults or missing pages, or isn't the one you ordered, message us within 48 hours of delivery with an unboxing video or clear photos of the parcel, the book and the problem. The book must be unused, with no writing, highlighting or stamps. Once we've checked it, we send you the same book free of charge. If we can't get a replacement, we refund that item.</p>
                 <h3>Refunds</h3>
-                <p>If you've already paid for a cancelled order, we refund the full amount to the same UPI ID or bank account within 5–7 working days.</p>
-                <h3>Returns</h3>
-                <p>Books and stationery in their original condition can be returned at the shop within 7 days with the invoice. Government textbooks sold at net price, opened kits and items marked "non-returnable" can be returned only if they are damaged or the wrong item was supplied.</p>
+                <p>We refund the full amount, to the same UPI ID, card or bank account within 5–7 working days, only when:</p>
+                <ul>
+                    <li>the order is cancelled before it is packed,</li>
+                    <li>we can't supply an item you paid for, or</li>
+                    <li>we can't replace a damaged or faulty item.</li>
+                </ul>
+                <h3>Pickup orders</h3>
+                <p>Please check your books at the counter when you collect them.</p>
                 <h3>Requests and bulk orders</h3>
                 <p>Items ordered specially for you (requests and school/college orders) can be cancelled free of charge until you pay the quote. After payment, cancellations depend on whether our supplier accepts returns. We'll tell you before charging anything.</p>
             </>
