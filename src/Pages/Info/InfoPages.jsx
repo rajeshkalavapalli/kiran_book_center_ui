@@ -104,8 +104,8 @@ const POLICIES = {
             <>
                 <h3>Cancelling an order</h3>
                 <p>You can cancel an order yourself from your account until it is packed. After that, please call or WhatsApp us and we'll do our best to help.</p>
-                <h3>No returns for change of mind</h3>
-                <p>Once an order is delivered or collected, books and stationery can't be returned or exchanged because you changed your mind or ordered the wrong title.</p>
+                <h3>Returns and exchanges</h3>
+                <p>Books and stationery are sold on a final-sale basis. We are unable to accept returns or exchanges of items that reach you in good condition and as ordered. Please check the title, author, edition and class before placing your order, and contact us before ordering if you're unsure. This does not affect your right to a replacement or refund for items that are damaged, defective or not as ordered, as explained below.</p>
                 <h3>Damaged, misprinted or wrong items: we replace them</h3>
                 <p>If a book arrives damaged, has printing faults or missing pages, or isn't the one you ordered, message us within 48 hours of delivery with an unboxing video or clear photos of the parcel, the book and the problem. The book must be unused, with no writing, highlighting or stamps. Once we've checked it, we send you the same book free of charge. If we can't get a replacement, we refund that item.</p>
                 <h3>Refunds</h3>
