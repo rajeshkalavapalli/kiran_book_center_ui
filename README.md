@@ -1,5 +1,9 @@
 # kiran book center ui
 
+# V0.1.27
+- Home page headline: "<shop name>, now at your fingertips." (the shop name comes from the settings). The words rise in one by one when the page opens; it plays once, then stays still
+- The headline simply appears, without movement, for people who switch on "reduce motion"; screen readers read the full sentence once
+
 # V0.1.26
 - UPI and bank payments: the UTR is required; "I've paid" stays off until a valid UTR is typed (12 digits for UPI, 12 to 22 letters and numbers for bank), with a count as you type
 - Track order example number is KBC-000001

@@ -29,6 +29,7 @@ import PriceTag, { NetBadge, OffBadge } from "../../components/PriceTag/PriceTag
 import SearchBar from "../../components/SearchBar/SearchBar";
 import { Shell } from "../../components/Common/Common";
 import { getHome, getProducts, getSettings, topCategories } from "../../services/catalogue";
+import { settings } from "../../services/shopData";
 import { useContentRefresh, useContentVersions } from "../../context/ContentVersionContext";
 
 // Home page as one scroll story: editorial hero with search → trust ribbon → shop by need →
@@ -52,6 +53,52 @@ const prefersReducedMotion = () => {
         return false;
     }
 };
+
+/* ---------------- Hero headline ---------------- */
+// "<shop name>, now at your fingertips." The shop name comes from the settings. The words rise in one by one when the
+// page opens; it plays once and stays still. With "reduce motion"
+// switched on it simply appears. Screen readers read the sentence once (aria-label).
+function HeroHeadline({ name }) {
+    const { brand } = useTheme();
+    const c = brand.color;
+    const still = prefersReducedMotion();
+    const [on, setOn] = useState(still);
+    useEffect(() => {
+        if (on) return undefined;
+        const t = setTimeout(() => setOn(true), 150);
+        return () => clearTimeout(t);
+    }, [on]);
+
+    const STEP = 110;
+    let n = 0;
+    const word = (text, extra) => {
+        const i = n++;
+        const delay = i * STEP;
+        return (
+            <Box
+                key={i}
+                component="span"
+                sx={{ display: "inline-block", opacity: on ? 1 : 0, transform: on ? "none" : "translateY(0.35em)", transition: still ? "none" : `opacity 500ms ease ${delay}ms, transform 650ms cubic-bezier(.2,.7,.2,1) ${delay}ms`, ...extra }}
+            >
+                {text}
+            </Box>
+        );
+    };
+    const join = (parts) => parts.flatMap((p, i) => (i ? [" ", p] : [p]));
+
+    const first = join(`${name},`.split(/\s+/).map((w) => word(w)));
+    const second = join(["now", "at"].map((w) => word(w)));
+    const last = word("your fingertips.", { whiteSpace: "nowrap" });
+
+    return (
+        <Typography variant="h1" component="h1" aria-label={`${name}, now at your fingertips.`} sx={{ mt: 2.5, fontSize: "clamp(2.1rem, 4vw, 3.3rem)", lineHeight: 1.1, letterSpacing: "-0.04em", maxWidth: 640 }}>
+            <Box component="span" aria-hidden sx={{ display: "block" }}>{first}</Box>
+            <Box component="span" aria-hidden sx={{ display: "block", color: c.accent }}>
+                {second} {last}
+            </Box>
+        </Typography>
+    );
+}
 
 /* ---------------- Fade-up on scroll ---------------- */
 function Reveal({ children, delay = 0, sx }) {
@@ -174,12 +221,7 @@ function Hero({ data }) {
                         <Box sx={{ display: "inline-flex", alignItems: "center", gap: 0.75, px: 1.25, height: 30, borderRadius: 99, bgcolor: c.accentMist, color: c.accentDark, fontSize: 12.5, fontWeight: 700 }}>
                             <PlaceOutlinedIcon sx={{ fontSize: 16 }} /> Prakasam Road, Tirupati
                         </Box>
-                        <Typography variant="h1" component="h1" sx={{ mt: 2.5, fontSize: "clamp(2.3rem, 4.6vw, 3.75rem)", lineHeight: 1.04, letterSpacing: "-0.045em", maxWidth: 680 }}>
-                            Every book on the list.{" "}
-                            <Box component="span" sx={{ color: c.accent, display: { md: "block" } }}>
-                                One trusted store.
-                            </Box>
-                        </Typography>
+                        <HeroHeadline name={settings["shop.name"] || "Kiran Book Center"} />
                         <Typography sx={{ mt: 2.5, color: c.inkMuted, fontSize: { xs: 16, md: 18 }, lineHeight: 1.6, maxWidth: 520 }}>
                             Competitive exam guides, school and college textbooks, notebooks and stationery. Delivered across India or ready for pickup at the store.
                         </Typography>
