@@ -14,7 +14,7 @@ import { getOrder, sendOrderPayment } from "../../services/orders";
 import { settings } from "../../services/shopData";
 import { upiPayLink } from "../../configurations/upi";
 import { rupees } from "../../configurations/format";
-import { awaitingPayment, paymentSent } from "../../configurations/shopRules";
+import { awaitingPayment, cleanUtr, paymentSent, utrHint, utrReady } from "../../configurations/shopRules";
 
 // The payment page, between checkout and the confirmation page. Online orders use Razorpay (OnlinePayment.jsx).
 // Orders paid to the shop's UPI ID: scan → pay → "I've paid" → confirmation.
@@ -54,7 +54,7 @@ export default function OrderPayment() {
         setBusy(true);
         setError("");
         try {
-            await sendOrderPayment(order.OrderNo, reference.trim());
+            await sendOrderPayment(order.OrderNo, reference);
             navigate(`/order-placed/${order.OrderNo}`, { replace: true });
         } catch (e) {
             setError(e.message);
@@ -87,14 +87,16 @@ export default function OrderPayment() {
                     )}
                     <Box sx={{ mt: 3, pt: 2.5, borderTop: `1px solid ${brand.color.line}` }}>
                         <TextField
-                            label="UPI reference (UTR), optional"
+                            label="UPI reference (UTR)"
+                            required
                             value={reference}
-                            onChange={(e) => setReference(e.target.value.replace(/[^A-Za-z0-9 /-]/g, "").slice(0, 100))}
-                            helperText="The 12-digit number in your UPI app. It helps the shop find your payment faster."
+                            onChange={(e) => setReference(cleanUtr(e.target.value))}
+                            helperText={utrHint(reference)}
+                            slotProps={{ htmlInput: { inputMode: "numeric", autoComplete: "off" } }}
                             fullWidth
                         />
                         <FormError message={error} />
-                        <Button variant="contained" size="large" fullWidth disabled={busy} onClick={sent} sx={{ mt: 2 }}>
+                        <Button variant="contained" size="large" fullWidth disabled={busy || !utrReady(reference)} onClick={sent} sx={{ mt: 2 }}>
                             {busy ? "Saving…" : `I've paid ${amount}`}
                         </Button>
                         <Typography variant="body2" sx={{ color: brand.color.inkMuted, mt: 1.5, textAlign: "center" }}>

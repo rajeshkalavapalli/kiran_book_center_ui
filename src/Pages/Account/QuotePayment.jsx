@@ -14,7 +14,7 @@ import UpiQr from "../../components/UpiQr/UpiQr";
 import { settings } from "../../services/shopData";
 import { upiPayLink } from "../../configurations/upi";
 import { rupees } from "../../configurations/format";
-import { formatDate } from "../../configurations/shopRules";
+import { cleanUtr, formatDate, utrHint, utrReady } from "../../configurations/shopRules";
 
 // Paying for an accepted quote: choose how → pay → tell the shop → the shop confirms.
 // The options come from the API (req.PayOptions): ONLINE (Razorpay, confirmed by itself) when it is switched on, UPI and bank only when the shop has filled in those details
@@ -215,15 +215,17 @@ export default function QuotePayment({ req, busy, onChoose, onOnline, onSent }) 
                     </Button>
                 )}
                 <TextField
-                    label={upi ? "UPI reference (UTR), optional" : "Bank reference (UTR), optional"}
+                    label={upi ? "UPI reference (UTR)" : "Bank reference (UTR)"}
+                    required
                     value={reference}
-                    onChange={(e) => setReference(e.target.value.replace(/[^A-Za-z0-9 /-]/g, "").slice(0, 100))}
-                    helperText={`The 12-digit number in your ${upi ? "UPI" : "bank"} app. It helps the shop find your payment faster.`}
+                    onChange={(e) => setReference(cleanUtr(e.target.value, upi))}
+                    helperText={utrHint(reference, upi)}
+                    slotProps={{ htmlInput: { inputMode: upi ? "numeric" : "text", autoComplete: "off" } }}
                     fullWidth
                     sx={{ mt: 2.5 }}
                 />
                 <Box sx={{ display: "flex", gap: 1, flexWrap: "wrap", mt: 2 }}>
-                    <Button variant="contained" size="large" disabled={busy} onClick={() => onSent(reference.trim())}>I&rsquo;ve paid {amount}</Button>
+                    <Button variant="contained" size="large" disabled={busy || !utrReady(reference, upi)} onClick={() => onSent(reference)}>I&rsquo;ve paid {amount}</Button>
                 </Box>
                 <Typography variant="body2" sx={{ color: brand.color.inkMuted, mt: 1.5 }}>
                     Paying later is fine: this page keeps the details. Tap &ldquo;I&rsquo;ve paid&rdquo; once the money has gone.

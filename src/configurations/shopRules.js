@@ -12,6 +12,15 @@ export const isPincode = (v) => /^[1-9]\d{5}$/.test(String(v || "").trim());
 export const isEmail = (v) => !v || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(v).trim());
 export const isGstin = (v) => !v || /^\d{2}[A-Z]{5}\d{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/.test(String(v).trim().toUpperCase());
 
+// The UTR the customer types after paying: a UPI payment shows a 12-digit number; a bank transfer (NEFT, IMPS, RTGS)
+// shows 12 to 22 letters and numbers. The API checks the same rule.
+export const cleanUtr = (v, upi = true) => (upi ? String(v).replace(/\D/g, "").slice(0, 12) : String(v).toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 22));
+export const utrReady = (v, upi = true) => (upi ? /^\d{12}$/ : /^[A-Z0-9]{12,22}$/).test(String(v || ""));
+export const utrHint = (v, upi = true) =>
+    upi
+        ? `The 12-digit number in your UPI app (Transaction details → UPI ref / UTR). ${v.length ? `${v.length} of 12 digits.` : ""}`.trim()
+        : `The reference (UTR) in your bank app, 12 to 22 letters and numbers. ${v.length ? `${v.length} typed.` : ""}`.trim();
+
 export const PAYMENT_LABEL = { COD: "Cash on delivery", UPI_LATER: "UPI", RAZORPAY: "Online payment" };
 // An order the customer still has to pay for before we pack it (online, or to the shop's UPI ID).
 // "Sent" = they paid to the UPI ID and said so, and the shop is checking. Online payments are confirmed by themselves.
