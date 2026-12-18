@@ -55,6 +55,11 @@ const prefersReducedMotion = () => {
 };
 
 /* ---------------- Hero headline ---------------- */
+// A name saved in capitals ("KIRAN BOOK CENTER", as on invoices) reads as shouting in a big headline,
+// so it is shown in normal case here ("Kiran Book Center"). A name typed in mixed case is left as it is.
+const headlineCase = (name) =>
+    name === name.toUpperCase() ? name.toLowerCase().replace(/(^|[\s-])(\p{L})/gu, (m, sep, ch) => sep + ch.toUpperCase()) : name;
+
 // "<shop name>, now at your fingertips." The shop name comes from the settings. The words rise in one by one when the
 // page opens; it plays once and stays still. With "reduce motion"
 // switched on it simply appears. Screen readers read the sentence once (aria-label).
@@ -221,7 +226,7 @@ function Hero({ data }) {
                         <Box sx={{ display: "inline-flex", alignItems: "center", gap: 0.75, px: 1.25, height: 30, borderRadius: 99, bgcolor: c.accentMist, color: c.accentDark, fontSize: 12.5, fontWeight: 700 }}>
                             <PlaceOutlinedIcon sx={{ fontSize: 16 }} /> Prakasam Road, Tirupati
                         </Box>
-                        <HeroHeadline name={settings["shop.name"] || "Kiran Book Center"} />
+                        <HeroHeadline name={headlineCase(String(settings["shop.name"] || "Kiran Book Center").trim())} />
                         <Typography sx={{ mt: 2.5, color: c.inkMuted, fontSize: { xs: 16, md: 18 }, lineHeight: 1.6, maxWidth: 520 }}>
                             Competitive exam guides, school and college textbooks, notebooks and stationery. Delivered across India or ready for pickup at the store.
                         </Typography>
