@@ -1,7 +1,7 @@
 # kiran book center ui
 
 # V0.1.27
-- Home page headline: "<shop name>, now at your fingertips." (the shop name comes from the settings). The words rise in one by one when the page opens; it plays once, then stays still
+- Home page headline: "<shop name>, now at your fingertips." (the shop name comes from the settings; a name saved in capitals is shown as "Kiran Book Center"). The words rise in one by one when the page opens; it plays once, then stays still
 - The headline simply appears, without movement, for people who switch on "reduce motion"; screen readers read the full sentence once
 
 # V0.1.26
