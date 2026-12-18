@@ -23,7 +23,7 @@ export default function Track() {
         setError("");
         setOrder(null);
         if (!form.orderNo.trim() || form.mobile.length !== 10) {
-            setError("Enter your order number (e.g. KBC-001001) and the 10-digit mobile number used on the order.");
+            setError("Enter your order number (e.g. KBC-000001) and the 10-digit mobile number used on the order.");
             return;
         }
         setBusy(true);
@@ -44,7 +44,7 @@ export default function Track() {
                 <Typography sx={{ color: brand.color.inkMuted, mt: 1 }}>You'll find the order number on the confirmation page and in our WhatsApp message.</Typography>
 
                 <Box component="form" onSubmit={submit} noValidate sx={{ mt: 3, p: { xs: 2.25, sm: 3 }, bgcolor: brand.color.card, border: `1px solid ${brand.color.line}`, borderRadius: `${brand.radius.md}px`, display: "grid", gridTemplateColumns: { xs: "1fr", sm: "1fr 1fr auto" }, gap: 2, alignItems: "end" }}>
-                    <Field label="Order number" name="t-order" placeholder="KBC-001001" value={form.orderNo} onChange={(e) => setForm({ ...form, orderNo: e.target.value.toUpperCase() })} slotProps={{ htmlInput: { style: { fontFamily: brand.font.mono } } }} />
+                    <Field label="Order number" name="t-order" placeholder="KBC-000001" value={form.orderNo} onChange={(e) => setForm({ ...form, orderNo: e.target.value.toUpperCase() })} slotProps={{ htmlInput: { style: { fontFamily: brand.font.mono } } }} />
                     <MobileField label="Mobile number" name="t-mobile" value={form.mobile} onChange={(v) => setForm({ ...form, mobile: v })} />
                     <Button type="submit" variant="contained" disabled={busy} sx={{ height: 40 }}>{busy ? "Looking…" : "Track"}</Button>
                 </Box>

@@ -1,8 +1,10 @@
 # kiran book center ui
 
 # V0.1.26
+- UPI and bank payments: the UTR is required; "I've paid" stays off until a valid UTR is typed (12 digits for UPI, 12 to 22 letters and numbers for bank), with a count as you type
+- Track order example number is KBC-000001
 - Shipping page, damaged or missing items: we replace them (refund only if we can't), with a link to Cancellation & refunds
-- Cancellation & refunds page: no returns for change of mind; damaged, misprinted or wrong books are replaced (48 hours, unboxing video or photos); refunds only for cancelled orders, items we can't supply, or books we can't replace
+- Cancellation & refunds page: "Returns and exchanges" (final sale for items received in good condition and as ordered, customer's rights for faulty items kept); damaged, misprinted or wrong books are replaced (48 hours, unboxing video or photos); refunds only for cancelled orders, items we can't supply, or books we can't replace
 - Footer: "Designed by Cinderwings" after the copyright line, linking to https://cinderwings.com/ (opens in a new tab)
 
 # V0.1.25
